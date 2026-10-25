@@ -10,6 +10,8 @@ import type { MatchRow, TeamRow } from "@/types/db";
 interface Props {
   match: MatchRow;
   teams: TeamRow[];
+  teamPool?: TeamRow[];
+  poolNote?: string;
   teamNames: Record<string, string>;
   label: string;
   canDelete?: boolean;
@@ -38,7 +40,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (value: 
   );
 }
 
-export default function ScoreEditor({ match, teams, teamNames, label, canDelete = false, onSaved }: Props) {
+export default function ScoreEditor({ match, teams, teamPool, poolNote, teamNames, label, canDelete = false, onSaved }: Props) {
   const [home, setHome] = useState(match.home_score ?? 0);
   const [away, setAway] = useState(match.away_score ?? 0);
   const [status, setStatus] = useState<MatchStatus>(match.status);
@@ -47,6 +49,13 @@ export default function ScoreEditor({ match, teams, teamNames, label, canDelete 
   const [awayTeam, setAwayTeam] = useState(match.away_team_id ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Список для вибору: лише дозволені команди, без уже вибраної в сусідньому полі цього матчу.
+  const pool = teamPool ?? teams;
+  const optionsFor = (current: string, other: string) =>
+    pool.filter((team) => team.id === current || team.id !== other);
+  const homeOptions = optionsFor(homeTeam, awayTeam);
+  const awayOptions = optionsFor(awayTeam, homeTeam);
 
   const ready = Boolean(match.home_team_id && match.away_team_id);
   const homeName = match.home_team_id ? teamNames[match.home_team_id] : "Визначиться";
@@ -169,7 +178,7 @@ export default function ScoreEditor({ match, teams, teamNames, label, canDelete 
             <span className="field__label">Господарі</span>
             <select value={homeTeam} onChange={(e) => setHomeTeam(e.target.value)}>
               <option value="">Визначиться</option>
-              {teams.map((team) => (
+              {homeOptions.map((team) => (
                 <option key={team.id} value={team.id}>{team.name}</option>
               ))}
             </select>
@@ -178,11 +187,13 @@ export default function ScoreEditor({ match, teams, teamNames, label, canDelete 
             <span className="field__label">Гості</span>
             <select value={awayTeam} onChange={(e) => setAwayTeam(e.target.value)}>
               <option value="">Визначиться</option>
-              {teams.map((team) => (
+              {awayOptions.map((team) => (
                 <option key={team.id} value={team.id}>{team.name}</option>
               ))}
             </select>
           </label>
+          {poolNote ? <p className="muted">{poolNote}</p> : null}
+          {pool.length === 0 ? <p className="muted">Немає доступних команд для вибору.</p> : null}
           {match.status === "finished" ? (
             <p className="muted">Матч уже завершено. Після зміни команд збережіть результат ще раз.</p>
           ) : null}

@@ -92,6 +92,46 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
     });
   }
 
+  // Які команди можна ставити в матч плей-оф:
+  // 1 раунд: усі, крім тих, що вже стоять в інших матчах цього раунду.
+  // Далі: лише переможці завершених матчів попереднього раунду та команди, яких у попередніх раундах немає (вільний прохід).
+  function playoffPool(match: MatchRow): { pool: TeamRow[]; note?: string } {
+    const sameRound = playoff.filter((item) => item.round === match.round && item.id !== match.id && !item.is_third_place);
+    const taken = new Set(sameRound.flatMap((item) => [item.home_team_id, item.away_team_id]).filter((id): id is string => Boolean(id)));
+    const own = new Set([match.home_team_id, match.away_team_id].filter((id): id is string => Boolean(id)));
+
+    if (match.is_third_place) {
+      const semis = playoff.filter((item) => item.round === match.round - 1 && !item.is_third_place && item.status === "finished");
+      const losers = new Set<string>();
+      for (const item of semis) {
+        if (item.home_score === null || item.away_score === null || item.home_score === item.away_score) continue;
+        const loser = item.home_score > item.away_score ? item.away_team_id : item.home_team_id;
+        if (loser) losers.add(loser);
+      }
+      return {
+        pool: teams.filter((team) => losers.has(team.id) || own.has(team.id)),
+        note: "Тут доступні лише ті, хто програв у півфіналі.",
+      };
+    }
+
+    if (match.round === 1) {
+      return { pool: teams.filter((team) => !taken.has(team.id) || own.has(team.id)) };
+    }
+
+    const earlier = playoff.filter((item) => item.round < match.round && !item.is_third_place);
+    const seen = new Set(earlier.flatMap((item) => [item.home_team_id, item.away_team_id]).filter((id): id is string => Boolean(id)));
+    const winners = new Set<string>();
+    for (const item of earlier.filter((entry) => entry.round === match.round - 1 && entry.status === "finished")) {
+      if (item.home_score === null || item.away_score === null || item.home_score === item.away_score) continue;
+      const winner = item.home_score > item.away_score ? item.home_team_id : item.away_team_id;
+      if (winner) winners.add(winner);
+    }
+    return {
+      pool: teams.filter((team) => ((winners.has(team.id) || !seen.has(team.id)) && !taken.has(team.id)) || own.has(team.id)),
+      note: "Тут доступні переможці попереднього раунду та команди, які ще не грали (вільний прохід).",
+    };
+  }
+
   const playoffRoundsList = Array.from({ length: playoffRounds }, (_, index) => index + 1);
   const groupRoundsList = [...new Set(group.map((item) => item.round))].sort((a, b) => a - b);
 
@@ -126,9 +166,11 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
               .sort((a, b) => a.position - b.position)
               .map((item) => (
                 <ScoreEditor
-                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}`}
+                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}-${playoffPool(item).pool.map((team) => team.id).join(",")}`}
                   match={item}
                   teams={teams}
+                  teamPool={playoffPool(item).pool}
+                  poolNote={playoffPool(item).note}
                   teamNames={teamNames}
                   label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
                   onSaved={saved}
