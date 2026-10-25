@@ -62,6 +62,26 @@ export interface StandingRow {
   points: number;
 }
 
+export type LinkKind =
+  | "instagram"
+  | "telegram"
+  | "youtube"
+  | "facebook"
+  | "tiktok"
+  | "discord"
+  | "viber"
+  | "website"
+  | "email"
+  | "other";
+
+export interface SiteLink {
+  id: string;
+  kind: LinkKind;
+  label: string;
+  url: string;
+  sort: number;
+}
+
 export interface TournamentRepository {
   getTournaments(): Promise<Tournament[]>;
   getTournament(slug: string): Promise<Tournament | null>;
@@ -70,4 +90,5 @@ export interface TournamentRepository {
   getPlayers(tournamentId: string): Promise<Player[]>;
   getStandings(tournamentId: string): Promise<StandingRow[]>;
   getRecentResults(limit: number): Promise<Match[]>;
+  getSiteLinks(): Promise<SiteLink[]>;
 }

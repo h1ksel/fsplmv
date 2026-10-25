@@ -1,4 +1,4 @@
-import type { MatchStage, MatchStatus, TournamentFormat, TournamentStatus } from "./index";
+import type { LinkKind, MatchStage, MatchStatus, TournamentFormat, TournamentStatus } from "./index";
 
 export interface TournamentRow {
   id: string;
@@ -36,6 +36,14 @@ export interface MatchRow {
   status: MatchStatus;
   is_third_place: boolean;
   starts_at: string | null;
+}
+
+export interface SiteLinkRow {
+  id: string;
+  kind: LinkKind;
+  label: string;
+  url: string;
+  sort: number;
 }
 
 export interface PlayerRow {

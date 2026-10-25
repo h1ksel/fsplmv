@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
+import AdminNav from "./AdminNav";
 
 type State = "loading" | "unconfigured" | "anon" | "denied" | "ok";
 
@@ -91,7 +92,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   return (
     <div className="stack">
       <div className="admin-bar">
-        <span className="muted">Панель організатора</span>
+        <AdminNav />
         <button type="button" className="btn btn--secondary btn--small" onClick={signOut}>
           <LogOut size={16} aria-hidden="true" /> Вийти
         </button>

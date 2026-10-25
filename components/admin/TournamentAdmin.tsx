@@ -10,6 +10,15 @@ import type { TournamentStatus } from "@/types";
 import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import MatchesPanel from "./MatchesPanel";
 import PlayersPanel from "./PlayersPanel";
+import SectionTabs, { type SectionTab } from "./SectionTabs";
+
+const sectionTabs: SectionTab[] = [
+  { id: "matches", label: "Матчі" },
+  { id: "status", label: "Публікація" },
+  { id: "teams", label: "Команди" },
+  { id: "players", label: "Гравці" },
+  { id: "about", label: "Про турнір" },
+];
 
 export default function TournamentAdmin({ id }: { id: string }) {
   const router = useRouter();
@@ -109,9 +118,13 @@ export default function TournamentAdmin({ id }: { id: string }) {
         {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
       </div>
 
-      <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
+      <SectionTabs items={sectionTabs} />
 
-      <section className="card stack form">
+      <div id="matches" className="admin-anchor">
+        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
+      </div>
+
+      <section id="status" className="card stack form admin-anchor">
         <h2>Публікація і статус</h2>
         <div className="filter-group" role="group" aria-label="Статус турніру">
           {(["upcoming", "live", "finished"] as TournamentStatus[]).map((item) => (
@@ -144,7 +157,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
         </div>
       </section>
 
-      <section className="card stack form">
+      <section id="teams" className="card stack form admin-anchor">
         <h2>Команди ({teams.length})</h2>
         {teams.length > 0 ? (
           <ul className="team-admin-list">
@@ -167,9 +180,11 @@ export default function TournamentAdmin({ id }: { id: string }) {
         </form>
       </section>
 
-      <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
+      <div id="players" className="admin-anchor">
+        <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
+      </div>
 
-      <form className="card stack form" onSubmit={saveInfo}>
+      <form id="about" className="card stack form admin-anchor" onSubmit={saveInfo}>
         <h2>Про турнір</h2>
         <label className="field">
           <span className="field__label">Назва</span>

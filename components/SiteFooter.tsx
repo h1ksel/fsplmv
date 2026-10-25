@@ -1,15 +1,58 @@
 import Link from "next/link";
+import SocialIcon from "@/components/SocialIcon";
+import { safeHref } from "@/lib/links";
+import { repository } from "@/lib/repository";
+import type { SiteLink } from "@/types";
 
-export default function SiteFooter() {
+async function loadLinks(): Promise<SiteLink[]> {
+  try {
+    return await repository.getSiteLinks();
+  } catch {
+    return [];
+  }
+}
+
+export default async function SiteFooter() {
+  const links = (await loadLinks())
+    .map((link) => ({ link, href: safeHref(link.url) }))
+    .filter((item): item is { link: SiteLink; href: string } => item.href !== null);
+
   return (
     <footer className="site-footer">
       <div className="container site-footer__inner">
-        <p>ФСПЛМВ — платформа шкільних турнірів</p>
-        <p className="muted">Розклад, турнірні сітки та результати шкільних змагань</p>
-        <span className="footer-links">
-          <Link href="/about" className="text-link">Про проєкт</Link>
-          <Link href="/admin" className="muted footer-admin">Для організаторів</Link>
-        </span>
+        <div className="site-footer__top">
+          <div className="site-footer__about">
+            <p className="site-footer__brand">ФСПЛМВ</p>
+            <p className="muted">Розклад, турнірні сітки та результати шкільних змагань</p>
+          </div>
+          {links.length > 0 ? (
+            <nav className="social" aria-label="Наші ресурси">
+              <p className="social__title">Ми в мережі</p>
+              <ul className="social__list">
+                {links.map(({ link, href }) => (
+                  <li key={link.id}>
+                    <a
+                      href={href}
+                      className="social__link"
+                      target={href.startsWith("mailto:") ? undefined : "_blank"}
+                      rel="noopener noreferrer"
+                    >
+                      <SocialIcon kind={link.kind} />
+                      <span>{link.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+        </div>
+        <div className="site-footer__bottom">
+          <p className="muted">© {new Date().getFullYear()} ФСПЛМВ</p>
+          <span className="footer-links">
+            <Link href="/about" className="text-link">Про проєкт</Link>
+            <Link href="/admin" className="muted footer-admin">Для організаторів</Link>
+          </span>
+        </div>
       </div>
     </footer>
   );

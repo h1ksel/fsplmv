@@ -20,6 +20,9 @@ export const localRepository: TournamentRepository = {
   async getPlayers() {
     return [];
   },
+  async getSiteLinks() {
+    return [];
+  },
   async getStandings(tournamentId) {
     return standings[tournamentId] ?? [];
   },
