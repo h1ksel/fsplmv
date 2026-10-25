@@ -55,6 +55,70 @@ export function buildBracket(
   return matches;
 }
 
+function bitReversed(count: number): number[] {
+  const bits = Math.log2(count);
+  return Array.from({ length: count }, (_, index) => {
+    let reversed = 0;
+    for (let bit = 0; bit < bits; bit += 1) if (index & (1 << bit)) reversed |= 1 << (bits - 1 - bit);
+    return reversed;
+  }).map((_, order) => order).sort((a, b) => {
+    const rev = (value: number) => {
+      let r = 0;
+      for (let bit = 0; bit < bits; bit += 1) if (value & (1 << bit)) r |= 1 << (bits - 1 - bit);
+      return r;
+    };
+    return rev(a) - rev(b);
+  });
+}
+
+export function nextPowerOfTwo(count: number): number {
+  let size = 2;
+  while (size < count) size *= 2;
+  return size;
+}
+
+/**
+ * Сітка для будь-якої кількості команд (від 2).
+ * Якщо кількість не степінь двійки, частина команд проходить у другий раунд без гри («вільний прохід»):
+ * їх одразу ставлять у матчі другого раунду, а порожніх матчів першого раунду не створюють.
+ * Перші в списку команди отримують вільний прохід; вони розподіляються по різних парах.
+ */
+export function buildBracketAnyCount(tournamentId: string, teamIds: string[], withThirdPlace: boolean): NewMatch[] {
+  const size = nextPowerOfTwo(teamIds.length);
+  if (size === teamIds.length) return buildBracket(tournamentId, teamIds, withThirdPlace);
+
+  const firstRound = size / 2;
+  const byeCount = size - teamIds.length;
+  const pairs = bitReversed(firstRound / 2);
+  const byeOrder = [...pairs.map((k) => k * 2), ...pairs.map((k) => k * 2 + 1)];
+  const byePositions = byeOrder.slice(0, byeCount);
+  const byeTeams = teamIds.slice(0, byeCount);
+  const rest = teamIds.slice(byeCount);
+
+  const slots: (string | null)[] = Array.from({ length: size }, () => null);
+  const skipped = new Set<number>();
+  let next = 0;
+  for (let position = 0; position < firstRound; position += 1) {
+    if (byePositions.includes(position)) {
+      skipped.add(position);
+    } else {
+      slots[position * 2] = rest[next++];
+      slots[position * 2 + 1] = rest[next++];
+    }
+  }
+
+  const matches = buildBracket(tournamentId, slots, withThirdPlace).filter(
+    (match) => !(match.round === 1 && skipped.has(match.position)),
+  );
+  byePositions.forEach((position, index) => {
+    const target = matches.find((match) => match.round === 2 && !match.is_third_place && match.position === Math.floor(position / 2));
+    if (!target) return;
+    if (position % 2 === 0) target.home_team_id = byeTeams[index];
+    else target.away_team_id = byeTeams[index];
+  });
+  return matches;
+}
+
 export function buildThirdPlaceMatch(tournamentId: string, finalRound: number): NewMatch {
   return {
     tournament_id: tournamentId,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buildBracket, emptySlots, isPowerOfTwo, shuffle } from "@/lib/admin-utils";
+import { buildBracket, buildBracketAnyCount, emptySlots, nextPowerOfTwo, shuffle } from "@/lib/admin-utils";
 import type { NewMatch, TeamRow } from "@/types/db";
 
 type Mode = "auto" | "manual";
@@ -22,17 +22,16 @@ export default function BracketCreator({ tournamentId, teams, create, fail }: Pr
   const [thirdPlace, setThirdPlace] = useState(false);
   const [firstRound, setFirstRound] = useState(4);
 
-  const autoRounds = isPowerOfTwo(selected.length) ? Math.log2(selected.length) : 0;
+  const autoRounds = selected.length >= 2 ? Math.log2(nextPowerOfTwo(selected.length)) : 0;
+  const byes = selected.length >= 2 ? nextPowerOfTwo(selected.length) - selected.length : 0;
   const manualRounds = Math.log2(firstRound) + 1;
   const rounds = mode === "auto" ? autoRounds : manualRounds;
   const thirdPlaceAvailable = rounds >= 2;
 
   async function createAuto() {
-    if (!isPowerOfTwo(selected.length)) {
-      return fail(`Для автоматичної сітки потрібна кількість команд 2, 4, 8, 16 або 32. Зараз вибрано: ${selected.length}. Для іншої кількості скористайтеся ручною сіткою.`);
-    }
+    if (selected.length < 2) return fail("Виберіть щонайменше дві команди");
     const ordered = teams.filter((team) => selected.includes(team.id)).map((team) => team.id);
-    await create(buildBracket(tournamentId, random ? shuffle(ordered) : ordered, thirdPlace), "Сітку створено");
+    await create(buildBracketAnyCount(tournamentId, random ? shuffle(ordered) : ordered, thirdPlace), "Сітку створено");
   }
 
   async function createManual() {
@@ -57,7 +56,7 @@ export default function BracketCreator({ tournamentId, teams, create, fail }: Pr
 
       {mode === "auto" ? (
         <>
-          <p className="muted">Виберіть команди сітки. Їх кількість має бути 2, 4, 8, 16 або 32.</p>
+          <p className="muted">Поставте галочки біля команд, які грають у сітці. Підійде будь-яка кількість від 2.</p>
           <ul className="team-pick">
             {teams.map((team) => (
               <li key={team.id}>
@@ -74,6 +73,12 @@ export default function BracketCreator({ tournamentId, teams, create, fail }: Pr
               </li>
             ))}
           </ul>
+          {byes > 0 ? (
+            <p className="notice" role="status">
+              Команд: {selected.length}. {byes === 1 ? "Одна команда пройде" : `${byes} ${byes < 5 ? "команди пройдуть" : "команд пройдуть"}`} у другий раунд без гри (вільний прохід).
+              {random ? " Хто саме — визначить жеребкування." : " Це будуть перші в списку команди."}
+            </p>
+          ) : null}
           <label className="check">
             <input type="checkbox" checked={random} onChange={(e) => setRandom(e.target.checked)} />
             Випадковий порядок (жеребкування)

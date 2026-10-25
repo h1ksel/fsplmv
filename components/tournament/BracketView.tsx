@@ -32,6 +32,19 @@ function BracketMatch({ match, teamNames }: { match: Match; teamNames: Record<st
   );
 }
 
+function ByeCard({ teamId, teamNames }: { teamId: string | null; teamNames: Record<string, string> }) {
+  return (
+    <div className="bracket-match bracket-match--bye">
+      <div className="bracket-match__team">
+        <span className="bracket-match__name">{teamId ? teamNames[teamId] : "Визначиться"}</span>
+      </div>
+      <div className="bracket-match__foot">
+        <span className="muted">Вільний прохід у наступний раунд</span>
+      </div>
+    </div>
+  );
+}
+
 export default function BracketView({ matches, teamNames }: Props) {
   const playoff = matches.filter((item) => item.stage === "playoff");
 
@@ -48,9 +61,23 @@ export default function BracketView({ matches, teamNames }: Props) {
   const thirdPlace = playoff.find((item) => item.isThirdPlace);
   const main = playoff.filter((item) => !item.isThirdPlace);
   const totalRounds = Math.max(...main.map((item) => item.round));
-  const rounds = Array.from({ length: totalRounds }, (_, index) =>
-    main.filter((item) => item.round === index + 1).sort((a, b) => a.position - b.position),
-  );
+  type Cell = { key: string; match: Match | null; byeTeam: string | null };
+  const rounds: Cell[][] = Array.from({ length: totalRounds }, (_, index) => {
+    const round = index + 1;
+    const real = main.filter((item) => item.round === round);
+    const expected = 2 ** (totalRounds - round);
+    // У першому раунді можуть бути «вільні проходи»: матчу немає, а команда вже стоїть у другому раунді.
+    if (round === 1 && totalRounds > 1 && real.length < expected) {
+      return Array.from({ length: expected }, (_, position): Cell => {
+        const found = real.find((item) => item.position === position);
+        if (found) return { key: found.id, match: found, byeTeam: null };
+        const target = main.find((item) => item.round === 2 && item.position === Math.floor(position / 2));
+        const team = target ? (position % 2 === 0 ? target.homeTeamId : target.awayTeamId) : null;
+        return { key: `bye-${position}`, match: null, byeTeam: team };
+      });
+    }
+    return real.sort((a, b) => a.position - b.position).map((item): Cell => ({ key: item.id, match: item, byeTeam: null }));
+  });
 
   return (
     <div className="stack stack--tight">
@@ -70,8 +97,8 @@ export default function BracketView({ matches, teamNames }: Props) {
                   hasNext && paired ? (index % 2 === 0 ? "is-top" : "is-bottom") : "",
                 ].filter(Boolean).join(" ");
                 return (
-                  <div key={item.id} className={classes}>
-                    <BracketMatch match={item} teamNames={teamNames} />
+                  <div key={item.key} className={classes}>
+                    {item.match ? <BracketMatch match={item.match} teamNames={teamNames} /> : <ByeCard teamId={item.byeTeam} teamNames={teamNames} />}
                   </div>
                 );
               })}
