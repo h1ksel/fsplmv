@@ -1,5 +1,5 @@
-import type { Match, Player, SiteLink, Team, Tournament } from "@/types";
-import type { MatchRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
+import type { Match, Photo, Player, SiteLink, Team, Tournament } from "@/types";
+import type { MatchRow, PhotoRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
 
 export function toTournament(row: TournamentRow): Tournament {
   return {
@@ -45,4 +45,16 @@ export function toPlayer(row: PlayerRow): Player {
 
 export function toSiteLink(row: SiteLinkRow): SiteLink {
   return { id: row.id, kind: row.kind, label: row.label, url: row.url, sort: row.sort };
+}
+
+export function toPhoto(row: PhotoRow): Photo {
+  return {
+    id: row.id,
+    tournamentId: row.tournament_id,
+    path: row.path,
+    caption: row.caption,
+    isCover: row.is_cover,
+    showOnHome: row.show_on_home,
+    sort: row.sort,
+  };
 }

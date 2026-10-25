@@ -46,6 +46,17 @@ export interface SiteLinkRow {
   sort: number;
 }
 
+export interface PhotoRow {
+  id: string;
+  tournament_id: string;
+  path: string;
+  caption: string;
+  is_cover: boolean;
+  show_on_home: boolean;
+  sort: number;
+  created_at: string;
+}
+
 export interface PlayerRow {
   id: string;
   tournament_id: string;

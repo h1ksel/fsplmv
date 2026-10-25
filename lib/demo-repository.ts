@@ -23,6 +23,15 @@ export const localRepository: TournamentRepository = {
   async getSiteLinks() {
     return [];
   },
+  async getPhotos() {
+    return [];
+  },
+  async getCoverPhotos() {
+    return [];
+  },
+  async getHomePhotos() {
+    return [];
+  },
   async getStandings(tournamentId) {
     return standings[tournamentId] ?? [];
   },

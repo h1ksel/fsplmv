@@ -9,7 +9,6 @@ const links = [
   { href: "/", label: "Головна" },
   { href: "/tournaments", label: "Турніри" },
   { href: "/archive", label: "Архів" },
-  { href: "/about", label: "Про проєкт" },
 ];
 
 function isActive(pathname: string, href: string): boolean {

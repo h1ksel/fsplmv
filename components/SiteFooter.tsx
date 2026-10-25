@@ -49,7 +49,6 @@ export default async function SiteFooter() {
         <div className="site-footer__bottom">
           <p className="muted">© {new Date().getFullYear()} ФСПЛМВ</p>
           <span className="footer-links">
-            <Link href="/about" className="text-link">Про проєкт</Link>
             <Link href="/admin" className="muted footer-admin">Для організаторів</Link>
           </span>
         </div>

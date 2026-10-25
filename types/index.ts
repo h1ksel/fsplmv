@@ -82,6 +82,16 @@ export interface SiteLink {
   sort: number;
 }
 
+export interface Photo {
+  id: string;
+  tournamentId: string;
+  path: string;
+  caption: string;
+  isCover: boolean;
+  showOnHome: boolean;
+  sort: number;
+}
+
 export interface TournamentRepository {
   getTournaments(): Promise<Tournament[]>;
   getTournament(slug: string): Promise<Tournament | null>;
@@ -91,4 +101,7 @@ export interface TournamentRepository {
   getStandings(tournamentId: string): Promise<StandingRow[]>;
   getRecentResults(limit: number): Promise<Match[]>;
   getSiteLinks(): Promise<SiteLink[]>;
+  getPhotos(tournamentId: string): Promise<Photo[]>;
+  getCoverPhotos(): Promise<Photo[]>;
+  getHomePhotos(limit: number): Promise<Photo[]>;
 }

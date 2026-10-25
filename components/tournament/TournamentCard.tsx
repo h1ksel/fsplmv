@@ -7,16 +7,21 @@ import type { Tournament } from "@/types";
 interface Props {
   tournament: Tournament;
   teamsCount: number;
+  coverUrl?: string;
 }
 
-export default function TournamentCard({ tournament, teamsCount }: Props) {
+export default function TournamentCard({ tournament, teamsCount, coverUrl }: Props) {
   const date =
     tournament.status === "finished"
       ? `Сезон ${tournament.season}`
       : formatDate(tournament.startDate);
 
   return (
-    <article className="card tournament-card">
+    <article className={`card tournament-card${coverUrl ? " tournament-card--cover" : ""}`}>
+      {coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="tournament-card__cover" src={coverUrl} alt="" loading="lazy" />
+      ) : null}
       <div className="tournament-card__badges">
         <TournamentStatusBadge status={tournament.status} />
       </div>

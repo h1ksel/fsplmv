@@ -3,15 +3,20 @@ import { ArrowRight } from "lucide-react";
 import MatchRow from "@/components/tournament/MatchRow";
 import TournamentCard from "@/components/tournament/TournamentCard";
 import { EmptyState, SectionHeading } from "@/components/ui";
+import PhotoGallery from "@/components/PhotoGallery";
+import { coverUrlMap, photoUrl } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [tournaments, recent] = await Promise.all([
+  const [tournaments, recent, coverPhotos, homePhotos] = await Promise.all([
     repository.getTournaments(),
     repository.getRecentResults(4),
+    repository.getCoverPhotos(),
+    repository.getHomePhotos(12),
   ]);
+  const covers = coverUrlMap(coverPhotos);
 
   const details = await Promise.all(
     tournaments.map(async (item) => ({
@@ -21,6 +26,13 @@ export default async function HomePage() {
   );
   const teamsById = Object.fromEntries(details.flatMap((item) => item.teams.map((team) => [team.id, team.name])));
   const tournamentById = Object.fromEntries(tournaments.map((item) => [item.id, item]));
+
+  const galleryItems = homePhotos.map((photo) => ({
+    id: photo.id,
+    url: photoUrl(photo.path),
+    caption: photo.caption,
+    label: tournamentById[photo.tournamentId]?.name,
+  }));
 
   const current = details.filter((item) => item.tournament.status !== "finished");
   const archived = details.filter((item) => item.tournament.status === "finished");
@@ -43,13 +55,20 @@ export default async function HomePage() {
           {current.length > 0 ? (
             <div className="grid">
               {current.map(({ tournament, teams }) => (
-                <TournamentCard key={tournament.id} tournament={tournament} teamsCount={teams.length} />
+                <TournamentCard key={tournament.id} tournament={tournament} teamsCount={teams.length} coverUrl={covers[tournament.id]} />
               ))}
             </div>
           ) : (
             <EmptyState title="Поки турнірів немає" text="Актуальні турніри з’являться тут." />
           )}
         </section>
+
+        {galleryItems.length > 0 ? (
+          <section>
+            <SectionHeading title="Фото" />
+            <PhotoGallery items={galleryItems} />
+          </section>
+        ) : null}
 
         <section>
           <SectionHeading title="Останні результати" />
@@ -76,7 +95,7 @@ export default async function HomePage() {
           {archived.length > 0 ? (
             <div className="grid">
               {archived.map(({ tournament, teams }) => (
-                <TournamentCard key={tournament.id} tournament={tournament} teamsCount={teams.length} />
+                <TournamentCard key={tournament.id} tournament={tournament} teamsCount={teams.length} coverUrl={covers[tournament.id]} />
               ))}
             </div>
           ) : (

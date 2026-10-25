@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
+import { PHOTO_BUCKET } from "@/lib/photos";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { tournamentStatusLabel } from "@/lib/format";
 import type { TournamentStatus } from "@/types";
 import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import MatchesPanel from "./MatchesPanel";
+import PhotosPanel from "./PhotosPanel";
 import PlayersPanel from "./PlayersPanel";
 import SectionTabs, { type SectionTab } from "./SectionTabs";
 
@@ -17,6 +19,7 @@ const sectionTabs: SectionTab[] = [
   { id: "status", label: "Публікація" },
   { id: "teams", label: "Команди" },
   { id: "players", label: "Гравці" },
+  { id: "photos", label: "Фото" },
   { id: "about", label: "Про турнір" },
 ];
 
@@ -101,6 +104,10 @@ export default function TournamentAdmin({ id }: { id: string }) {
     if (!tournament || !window.confirm(`Видалити турнір «${tournament.name}» разом з усіма командами й матчами?`)) return;
     const sb = getBrowserClient();
     if (!sb) return;
+    // Спершу прибираємо файли фото зі сховища (якщо виходить), потім сам турнір.
+    const photoRows = await sb.from("tournament_photos").select("path").eq("tournament_id", id);
+    const paths = ((photoRows.data as { path: string }[] | null) ?? []).map((row) => row.path);
+    if (paths.length > 0) await sb.storage.from(PHOTO_BUCKET).remove(paths);
     const { error: deleteError } = await sb.from("tournaments").delete().eq("id", id);
     if (deleteError) return setError(deleteError.message);
     router.push("/admin");
@@ -182,6 +189,10 @@ export default function TournamentAdmin({ id }: { id: string }) {
 
       <div id="players" className="admin-anchor">
         <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
+      </div>
+
+      <div id="photos" className="admin-anchor">
+        <PhotosPanel tournamentId={tournament.id} notify={notify} />
       </div>
 
       <form id="about" className="card stack form admin-anchor" onSubmit={saveInfo}>

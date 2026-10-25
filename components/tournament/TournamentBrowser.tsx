@@ -18,12 +18,13 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 interface Props {
   tournaments: Tournament[];
   teamsCounts: Record<string, number>;
+  covers?: Record<string, string>;
   variant: "catalog" | "archive";
   emptyTitle: string;
   emptyText?: string;
 }
 
-export default function TournamentBrowser({ tournaments, teamsCounts, variant, emptyTitle, emptyText }: Props) {
+export default function TournamentBrowser({ tournaments, teamsCounts, covers, variant, emptyTitle, emptyText }: Props) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [season, setSeason] = useState("all");
@@ -88,7 +89,7 @@ export default function TournamentBrowser({ tournaments, teamsCounts, variant, e
       {visible.length > 0 ? (
         <div className="grid" aria-live="polite">
           {visible.map((item) => (
-            <TournamentCard key={item.id} tournament={item} teamsCount={teamsCounts[item.id] ?? 0} />
+            <TournamentCard key={item.id} tournament={item} teamsCount={teamsCounts[item.id] ?? 0} coverUrl={covers?.[item.id]} />
           ))}
         </div>
       ) : (

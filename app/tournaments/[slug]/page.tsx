@@ -5,6 +5,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import TournamentView from "@/components/tournament/TournamentView";
 import { Breadcrumbs, TournamentStatusBadge } from "@/components/ui";
 import { formatDate } from "@/lib/format";
+import { photoUrl } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
 interface Props {
@@ -24,12 +25,15 @@ export default async function TournamentPage({ params }: Props) {
   const tournament = await repository.getTournament(slug);
   if (!tournament) notFound();
 
-  const [teams, matches, standings, players] = await Promise.all([
+  const [teams, matches, standings, players, photos] = await Promise.all([
     repository.getTeams(tournament.id),
     repository.getMatches(tournament.id),
     repository.getStandings(tournament.id),
     repository.getPlayers(tournament.id),
+    repository.getPhotos(tournament.id),
   ]);
+  const cover = photos.find((photo) => photo.isCover) ?? null;
+  const gallery = photos.map((photo) => ({ id: photo.id, url: photoUrl(photo.path), caption: photo.caption }));
 
   return (
     <div className="container page stack">
@@ -40,6 +44,12 @@ export default async function TournamentPage({ params }: Props) {
           { label: tournament.name },
         ]}
       />
+      {cover ? (
+        <div className="tournament-banner">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photoUrl(cover.path)} alt={cover.caption || tournament.name} />
+        </div>
+      ) : null}
       <header className="tournament-head">
         <div className="tournament-card__badges">
           <TournamentStatusBadge status={tournament.status} />
@@ -51,7 +61,7 @@ export default async function TournamentPage({ params }: Props) {
         </ul>
       </header>
       {tournament.status === "live" ? <AutoRefresh /> : null}
-      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} players={players} />
+      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} players={players} photos={gallery} />
     </div>
   );
 }

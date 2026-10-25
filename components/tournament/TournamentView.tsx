@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { formatDate, formatLabel } from "@/lib/format";
 import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
+import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
 import PlayersTable from "./PlayersTable";
@@ -16,6 +17,7 @@ interface Props {
   matches: Match[];
   standings: StandingRow[];
   players: Player[];
+  photos?: GalleryItem[];
 }
 
 const tabLabels: Record<TabId, string> = {
@@ -32,7 +34,7 @@ function tabsFor(format: Tournament["format"]): TabId[] {
   return ["overview", "bracket", "matches", "standings", "players"];
 }
 
-export default function TournamentView({ tournament, teams, matches, standings, players }: Props) {
+export default function TournamentView({ tournament, teams, matches, standings, players, photos = [] }: Props) {
   const tabs = tabsFor(tournament.format);
   const [active, setActive] = useState<TabId>("overview");
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
@@ -89,6 +91,12 @@ export default function TournamentView({ tournament, teams, matches, standings, 
                 <div><dt>Зіграно матчів</dt><dd>{matches.length > 0 ? `${finished} з ${matches.length}` : "Матчів немає"}</dd></div>
               </dl>
             </section>
+            {photos.length > 0 ? (
+              <section className="card stack stack--tight overview__wide">
+                <h2 className="h3">Фото</h2>
+                <PhotoGallery items={photos} />
+              </section>
+            ) : null}
             {teams.length > 0 ? (
               <section className="card stack stack--tight">
                 <h2 className="h3">Учасники</h2>
