@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarDays, Trophy } from "lucide-react";
+import AutoRefresh from "@/components/AutoRefresh";
 import TournamentView from "@/components/tournament/TournamentView";
 import { Breadcrumbs, DemoBadge, TournamentStatusBadge } from "@/components/ui";
 import { formatDate } from "@/lib/format";
@@ -10,16 +11,13 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  const tournaments = await repository.getTournaments();
-  return tournaments.map((item) => ({ slug: item.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const tournament = await repository.getTournament(slug);
   return { title: tournament?.name ?? "Турнір не знайдено" };
 }
+
+export const dynamic = "force-dynamic";
 
 export default async function TournamentPage({ params }: Props) {
   const { slug } = await params;
@@ -52,6 +50,7 @@ export default async function TournamentPage({ params }: Props) {
           <li><CalendarDays size={16} aria-hidden="true" /> {formatDate(tournament.startDate)}</li>
         </ul>
       </header>
+      {tournament.status === "live" ? <AutoRefresh /> : null}
       <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} />
     </div>
   );

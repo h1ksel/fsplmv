@@ -1,0 +1,39 @@
+import type { Match, Team, Tournament } from "@/types";
+import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+
+export function toTournament(row: TournamentRow): Tournament {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    sport: row.sport,
+    status: row.status,
+    format: row.format,
+    season: row.season,
+    startDate: row.start_date ?? "",
+    endDate: row.end_date ?? undefined,
+    description: row.description,
+    rules: { allowsDraws: row.allows_draws, diffLabel: row.diff_label },
+    isDemo: row.is_demo,
+  };
+}
+
+export function toTeam(row: TeamRow): Team {
+  return { id: row.id, tournamentId: row.tournament_id, name: row.name };
+}
+
+export function toMatch(row: MatchRow): Match {
+  return {
+    id: row.id,
+    tournamentId: row.tournament_id,
+    stage: row.stage,
+    round: row.round,
+    position: row.position,
+    homeTeamId: row.home_team_id,
+    awayTeamId: row.away_team_id,
+    homeScore: row.home_score,
+    awayScore: row.away_score,
+    status: row.status,
+    date: row.starts_at ?? undefined,
+  };
+}

@@ -6,7 +6,10 @@ export default function SiteFooter() {
       <div className="container site-footer__inner">
         <p>ФСПЛМВ — платформа шкільних турнірів</p>
         <p className="muted">Сайт працює в демонстраційному режимі. Дані на сторінках — зразки.</p>
-        <Link href="/about" className="text-link">Про проєкт</Link>
+        <span className="footer-links">
+          <Link href="/about" className="text-link">Про проєкт</Link>
+          <Link href="/admin" className="muted footer-admin">Для організаторів</Link>
+        </span>
       </div>
     </footer>
   );

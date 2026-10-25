@@ -5,6 +5,8 @@ import { repository } from "@/lib/repository";
 
 export const metadata: Metadata = { title: "Турніри" };
 
+export const dynamic = "force-dynamic";
+
 export default async function TournamentsPage() {
   const tournaments = await repository.getTournaments();
   const counts = Object.fromEntries(

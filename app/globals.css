@@ -244,3 +244,50 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+.footer-links { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.footer-admin { text-underline-offset: 3px; }
+.footer-admin:hover { color: var(--color-text); }
+
+.admin-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.admin-back { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; }
+.admin-item { display: flex; flex-direction: column; gap: var(--space-2); text-decoration: none; transition: border-color 0.15s, background-color 0.15s; }
+.admin-item:hover { border-color: var(--color-accent); background: var(--color-bg); }
+.admin-item__title { font-weight: 650; overflow-wrap: anywhere; }
+.admin-publish { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.admin-danger { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.form--narrow { max-width: 420px; }
+.form__row { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.field input, .field textarea { min-height: 44px; padding: 0.55rem var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); width: 100%; }
+.field input:hover, .field textarea:hover { border-color: var(--color-accent); }
+.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--color-accent); }
+.team-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-1) var(--space-4); }
+.team-admin-list { display: grid; gap: var(--space-2); }
+.team-admin-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-3); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; background: transparent; border: 0; border-radius: var(--radius-sm); color: var(--color-muted); cursor: pointer; }
+.icon-btn:hover { background: var(--color-live-soft); color: var(--color-live); }
+
+.btn--small { min-height: 40px; padding: 0.45rem 0.9rem; font-size: 0.92rem; }
+.btn--danger { background: var(--color-surface); color: #A32D2D; border-color: #E9C4C4; }
+.btn--danger:hover { background: #FBECEC; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+.notice { padding: var(--space-3) var(--space-4); background: var(--color-accent-soft); border-radius: var(--radius-sm); font-size: 0.95rem; }
+.notice--error { background: #FBECEC; color: #8A2323; }
+
+.score-card { display: flex; flex-direction: column; gap: var(--space-4); }
+.score-card__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: 0.85rem; }
+.score-card__side { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.score-card__name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.score-card__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.stepper { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; }
+.stepper__btn { display: inline-grid; place-items: center; width: 52px; height: 52px; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+.stepper__btn:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.stepper__btn:active { background: #C4EBCB; }
+.stepper__value { width: 58px; height: 52px; text-align: center; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
+
+@media (min-width: 640px) {
+  .form__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

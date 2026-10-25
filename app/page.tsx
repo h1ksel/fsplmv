@@ -5,6 +5,8 @@ import TournamentCard from "@/components/tournament/TournamentCard";
 import { DemoBadge, EmptyState, SectionHeading } from "@/components/ui";
 import { repository } from "@/lib/repository";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [tournaments, recent] = await Promise.all([
     repository.getTournaments(),

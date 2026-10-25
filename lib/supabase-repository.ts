@@ -1,0 +1,62 @@
+import { createClient } from "@supabase/supabase-js";
+import { computeStandings } from "@/lib/standings";
+import { toMatch, toTeam, toTournament } from "@/lib/mappers";
+import { supabaseKey, supabaseUrl } from "@/lib/supabase/client";
+import type { TournamentRepository } from "@/types";
+import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+
+function db() {
+  return createClient(supabaseUrl as string, supabaseKey as string, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function loadTeams(tournamentId: string) {
+  const { data, error } = await db()
+    .from("teams")
+    .select("*")
+    .eq("tournament_id", tournamentId)
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  return (data as TeamRow[]).map(toTeam);
+}
+
+async function loadMatches(tournamentId: string) {
+  const { data, error } = await db()
+    .from("matches")
+    .select("*")
+    .eq("tournament_id", tournamentId)
+    .order("round")
+    .order("position");
+  if (error) throw new Error(error.message);
+  return (data as MatchRow[]).map(toMatch);
+}
+
+export const supabaseRepository: TournamentRepository = {
+  async getTournaments() {
+    const { data, error } = await db().from("tournaments").select("*").order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data as TournamentRow[]).map(toTournament);
+  },
+  async getTournament(slug) {
+    const { data, error } = await db().from("tournaments").select("*").eq("slug", slug).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? toTournament(data as TournamentRow) : null;
+  },
+  getTeams: loadTeams,
+  getMatches: loadMatches,
+  async getStandings(tournamentId) {
+    const [teams, matches] = await Promise.all([loadTeams(tournamentId), loadMatches(tournamentId)]);
+    return computeStandings(teams, matches);
+  },
+  async getRecentResults(limit) {
+    const { data, error } = await db()
+      .from("matches")
+      .select("*")
+      .eq("status", "finished")
+      .order("starts_at", { ascending: false, nullsFirst: false })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data as MatchRow[]).map(toMatch);
+  },
+};

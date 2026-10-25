@@ -5,6 +5,8 @@ import { repository } from "@/lib/repository";
 
 export const metadata: Metadata = { title: "Архів" };
 
+export const dynamic = "force-dynamic";
+
 export default async function ArchivePage() {
   const finished = (await repository.getTournaments()).filter((item) => item.status === "finished");
   const counts = Object.fromEntries(

@@ -1,0 +1,191 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
+import { getBrowserClient } from "@/lib/supabase/client";
+import { tournamentStatusLabel } from "@/lib/format";
+import type { TournamentStatus } from "@/types";
+import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import MatchesPanel from "./MatchesPanel";
+
+export default function TournamentAdmin({ id }: { id: string }) {
+  const router = useRouter();
+  const [tournament, setTournament] = useState<TournamentRow | null>(null);
+  const [teams, setTeams] = useState<TeamRow[]>([]);
+  const [matches, setMatches] = useState<MatchRow[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [newTeams, setNewTeams] = useState("");
+  const [name, setName] = useState("");
+  const [sport, setSport] = useState("");
+  const [description, setDescription] = useState("");
+
+  const reload = useCallback(async () => {
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const [t, tm, m] = await Promise.all([
+      sb.from("tournaments").select("*").eq("id", id).maybeSingle(),
+      sb.from("teams").select("*").eq("tournament_id", id).order("created_at"),
+      sb.from("matches").select("*").eq("tournament_id", id).order("round").order("position"),
+    ]);
+    if (!t.data) return setState("missing");
+    const row = t.data as TournamentRow;
+    setTournament(row);
+    setName((current) => current || row.name);
+    setSport((current) => current || row.sport);
+    setDescription((current) => current || row.description);
+    setTeams((tm.data as TeamRow[]) ?? []);
+    setMatches((m.data as MatchRow[]) ?? []);
+    setState("ready");
+  }, [id]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  function notify(text: string) {
+    setError("");
+    setMessage(text);
+  }
+
+  async function update(values: Partial<TournamentRow>, text: string) {
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: updateError } = await sb.from("tournaments").update(values).eq("id", id);
+    if (updateError) return setError(updateError.message);
+    notify(text);
+    await reload();
+  }
+
+  async function saveInfo(event: FormEvent) {
+    event.preventDefault();
+    await update({ name: name.trim(), sport: sport.trim(), description: description.trim() }, "Збережено");
+  }
+
+  async function addTeams(event: FormEvent) {
+    event.preventDefault();
+    const sb = getBrowserClient();
+    const names = newTeams.split("\n").map((line) => line.trim()).filter(Boolean);
+    if (!sb || names.length === 0) return;
+    const { error: insertError } = await sb.from("teams").insert(names.map((teamName) => ({ tournament_id: id, name: teamName })));
+    if (insertError) return setError(insertError.message);
+    setNewTeams("");
+    notify(`Додано команд: ${names.length}`);
+    await reload();
+  }
+
+  async function removeTeam(team: TeamRow) {
+    if (!window.confirm(`Видалити команду «${team.name}»?`)) return;
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: deleteError } = await sb.from("teams").delete().eq("id", team.id);
+    if (deleteError) return setError(deleteError.message);
+    notify("Команду видалено");
+    await reload();
+  }
+
+  async function removeTournament() {
+    if (!tournament || !window.confirm(`Видалити турнір «${tournament.name}» разом з усіма командами й матчами?`)) return;
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: deleteError } = await sb.from("tournaments").delete().eq("id", id);
+    if (deleteError) return setError(deleteError.message);
+    router.push("/admin");
+  }
+
+  if (state === "loading") return <p className="muted">Завантаження…</p>;
+  if (state === "missing" || !tournament) return <p className="muted">Турнір не знайдено.</p>;
+
+  return (
+    <div className="stack stack--wide">
+      <div className="stack stack--tight">
+        <Link href="/admin" className="text-link admin-back"><ArrowLeft size={16} aria-hidden="true" /> Усі турніри</Link>
+        <h1>{tournament.name}</h1>
+        {message ? <p className="notice" role="status">{message}</p> : null}
+        {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
+      </div>
+
+      <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
+
+      <section className="card stack form">
+        <h2>Публікація і статус</h2>
+        <div className="filter-group" role="group" aria-label="Статус турніру">
+          {(["upcoming", "live", "finished"] as TournamentStatus[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`chip${tournament.status === item ? " chip--active" : ""}`}
+              aria-pressed={tournament.status === item}
+              onClick={() => update({ status: item }, "Статус змінено")}
+            >
+              {tournamentStatusLabel[item]}
+            </button>
+          ))}
+        </div>
+        <div className="admin-publish">
+          <button
+            type="button"
+            className={`btn ${tournament.is_published ? "btn--secondary" : "btn--primary"}`}
+            onClick={() => update({ is_published: !tournament.is_published }, tournament.is_published ? "Знято з публікації" : "Опубліковано")}
+          >
+            {tournament.is_published ? "Зняти з публікації" : "Опублікувати"}
+          </button>
+          {tournament.is_published ? (
+            <Link href={`/tournaments/${tournament.slug}`} className="text-link admin-back">
+              Відкрити на сайті <ExternalLink size={14} aria-hidden="true" />
+            </Link>
+          ) : (
+            <span className="muted">Зараз турнір бачите тільки ви</span>
+          )}
+        </div>
+      </section>
+
+      <section className="card stack form">
+        <h2>Команди ({teams.length})</h2>
+        {teams.length > 0 ? (
+          <ul className="team-admin-list">
+            {teams.map((team) => (
+              <li key={team.id}>
+                <span>{team.name}</span>
+                <button type="button" className="icon-btn" onClick={() => removeTeam(team)} aria-label={`Видалити команду ${team.name}`}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form className="stack stack--tight" onSubmit={addTeams}>
+          <label className="field">
+            <span className="field__label">Нові команди, кожна з нового рядка</span>
+            <textarea rows={4} value={newTeams} onChange={(e) => setNewTeams(e.target.value)} />
+          </label>
+          <button type="submit" className="btn btn--secondary">Додати команди</button>
+        </form>
+      </section>
+
+      <form className="card stack form" onSubmit={saveInfo}>
+        <h2>Про турнір</h2>
+        <label className="field">
+          <span className="field__label">Назва</span>
+          <input required value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field__label">Вид спорту</span>
+          <input value={sport} onChange={(e) => setSport(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field__label">Опис</span>
+          <textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <button type="submit" className="btn btn--secondary">Зберегти</button>
+      </form>
+
+      <div className="admin-danger">
+        <button type="button" className="btn btn--danger btn--small" onClick={removeTournament}>Видалити турнір</button>
+      </div>
+    </div>
+  );
+}
