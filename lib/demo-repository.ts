@@ -4,7 +4,7 @@ import { teams } from "@/data/teams";
 import { tournaments } from "@/data/tournaments";
 import type { TournamentRepository } from "@/types";
 
-export const demoRepository: TournamentRepository = {
+export const localRepository: TournamentRepository = {
   async getTournaments() {
     return tournaments;
   },
@@ -16,6 +16,9 @@ export const demoRepository: TournamentRepository = {
   },
   async getMatches(tournamentId) {
     return matches.filter((item) => item.tournamentId === tournamentId);
+  },
+  async getPlayers() {
+    return [];
   },
   async getStandings(tournamentId) {
     return standings[tournamentId] ?? [];

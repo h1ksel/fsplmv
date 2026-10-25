@@ -20,7 +20,7 @@ export interface Tournament {
   endDate?: string;
   description: string;
   rules: TournamentRules;
-  isDemo: boolean;
+  statLabel: string;
 }
 
 export interface Team {
@@ -40,7 +40,16 @@ export interface Match {
   homeScore: number | null;
   awayScore: number | null;
   status: MatchStatus;
+  isThirdPlace: boolean;
   date?: string;
+}
+
+export interface Player {
+  id: string;
+  tournamentId: string;
+  teamId: string | null;
+  name: string;
+  stat: number;
 }
 
 export interface StandingRow {
@@ -58,6 +67,7 @@ export interface TournamentRepository {
   getTournament(slug: string): Promise<Tournament | null>;
   getTeams(tournamentId: string): Promise<Team[]>;
   getMatches(tournamentId: string): Promise<Match[]>;
+  getPlayers(tournamentId: string): Promise<Player[]>;
   getStandings(tournamentId: string): Promise<StandingRow[]>;
   getRecentResults(limit: number): Promise<Match[]>;
 }

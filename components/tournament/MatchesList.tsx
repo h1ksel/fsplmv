@@ -10,7 +10,7 @@ type Filter = "all" | MatchStatus;
 
 const options: { value: Filter; label: string }[] = [
   { value: "all", label: "Усі" },
-  { value: "scheduled", label: "Запланованийные" },
+  { value: "scheduled", label: "Заплановані" },
   { value: "live", label: "Тривають" },
   { value: "finished", label: "Завершені" },
 ];
@@ -50,7 +50,13 @@ export default function MatchesList({ matches, teamNames }: { matches: Match[]; 
               key={item.id}
               match={item}
               teamNames={teamNames}
-              stageLabel={item.stage === "group" ? `Груповий етап, тур ${item.round}` : roundTitle(playoffRounds, item.round)}
+              stageLabel={
+                item.stage === "group"
+                  ? `Груповий етап, тур ${item.round}`
+                  : item.isThirdPlace
+                    ? "Матч за 3 місце"
+                    : roundTitle(playoffRounds, item.round)
+              }
             />
           ))}
         </ul>

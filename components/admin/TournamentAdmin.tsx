@@ -9,6 +9,7 @@ import { tournamentStatusLabel } from "@/lib/format";
 import type { TournamentStatus } from "@/types";
 import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import MatchesPanel from "./MatchesPanel";
+import PlayersPanel from "./PlayersPanel";
 
 export default function TournamentAdmin({ id }: { id: string }) {
   const router = useRouter();
@@ -165,6 +166,8 @@ export default function TournamentAdmin({ id }: { id: string }) {
           <button type="submit" className="btn btn--secondary">Додати команди</button>
         </form>
       </section>
+
+      <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
 
       <form className="card stack form" onSubmit={saveInfo}>
         <h2>Про турнір</h2>

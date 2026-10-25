@@ -1,5 +1,5 @@
-import type { Match, Team, Tournament } from "@/types";
-import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import type { Match, Player, Team, Tournament } from "@/types";
+import type { MatchRow, PlayerRow, TeamRow, TournamentRow } from "@/types/db";
 
 export function toTournament(row: TournamentRow): Tournament {
   return {
@@ -14,7 +14,7 @@ export function toTournament(row: TournamentRow): Tournament {
     endDate: row.end_date ?? undefined,
     description: row.description,
     rules: { allowsDraws: row.allows_draws, diffLabel: row.diff_label },
-    isDemo: row.is_demo,
+    statLabel: row.stat_label || "Голи",
   };
 }
 
@@ -34,6 +34,11 @@ export function toMatch(row: MatchRow): Match {
     homeScore: row.home_score,
     awayScore: row.away_score,
     status: row.status,
+    isThirdPlace: row.is_third_place ?? false,
     date: row.starts_at ?? undefined,
   };
+}
+
+export function toPlayer(row: PlayerRow): Player {
+  return { id: row.id, tournamentId: row.tournament_id, teamId: row.team_id, name: row.name, stat: row.stat };
 }

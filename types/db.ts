@@ -14,7 +14,7 @@ export interface TournamentRow {
   allows_draws: boolean;
   diff_label: string;
   is_published: boolean;
-  is_demo: boolean;
+  stat_label: string;
 }
 
 export interface TeamRow {
@@ -34,7 +34,16 @@ export interface MatchRow {
   home_score: number | null;
   away_score: number | null;
   status: MatchStatus;
+  is_third_place: boolean;
   starts_at: string | null;
+}
+
+export interface PlayerRow {
+  id: string;
+  tournament_id: string;
+  team_id: string | null;
+  name: string;
+  stat: number;
 }
 
 export type NewMatch = Omit<MatchRow, "id" | "home_score" | "away_score" | "starts_at">;

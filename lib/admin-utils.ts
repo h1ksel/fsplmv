@@ -29,24 +29,47 @@ export function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-export function buildBracket(tournamentId: string, teamIds: string[]): NewMatch[] {
-  const rounds = Math.log2(teamIds.length);
+export function buildBracket(
+  tournamentId: string,
+  slots: (string | null)[],
+  withThirdPlace: boolean,
+): NewMatch[] {
+  const rounds = Math.log2(slots.length);
   const matches: NewMatch[] = [];
   for (let round = 1; round <= rounds; round += 1) {
-    const count = teamIds.length / 2 ** round;
+    const count = slots.length / 2 ** round;
     for (let position = 0; position < count; position += 1) {
       matches.push({
         tournament_id: tournamentId,
         stage: "playoff",
         round,
         position,
-        home_team_id: round === 1 ? teamIds[position * 2] : null,
-        away_team_id: round === 1 ? teamIds[position * 2 + 1] : null,
+        home_team_id: round === 1 ? slots[position * 2] : null,
+        away_team_id: round === 1 ? slots[position * 2 + 1] : null,
         status: "scheduled",
+        is_third_place: false,
       });
     }
   }
+  if (withThirdPlace && rounds >= 2) matches.push(buildThirdPlaceMatch(tournamentId, rounds));
   return matches;
+}
+
+export function buildThirdPlaceMatch(tournamentId: string, finalRound: number): NewMatch {
+  return {
+    tournament_id: tournamentId,
+    stage: "playoff",
+    round: finalRound,
+    position: 1,
+    home_team_id: null,
+    away_team_id: null,
+    status: "scheduled",
+    is_third_place: true,
+  };
+}
+
+export function emptySlots(firstRoundMatches: number): null[] {
+  return Array.from({ length: firstRoundMatches * 2 }, () => null);
 }
 
 export function buildRoundRobin(tournamentId: string, teamIds: string[]): NewMatch[] {
@@ -68,6 +91,7 @@ export function buildRoundRobin(tournamentId: string, teamIds: string[]): NewMat
           home_team_id: home,
           away_team_id: away,
           status: "scheduled",
+          is_third_place: false,
         });
         position += 1;
       }

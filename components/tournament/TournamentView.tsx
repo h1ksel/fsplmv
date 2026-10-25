@@ -2,18 +2,20 @@
 
 import { useMemo, useState } from "react";
 import { formatDate, formatLabel } from "@/lib/format";
-import type { Match, StandingRow, Team, Tournament } from "@/types";
+import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
+import PlayersTable from "./PlayersTable";
 import StandingsTable from "./StandingsTable";
 
-type TabId = "overview" | "bracket" | "matches" | "standings";
+type TabId = "overview" | "bracket" | "matches" | "standings" | "players";
 
 interface Props {
   tournament: Tournament;
   teams: Team[];
   matches: Match[];
   standings: StandingRow[];
+  players: Player[];
 }
 
 const tabLabels: Record<TabId, string> = {
@@ -21,15 +23,16 @@ const tabLabels: Record<TabId, string> = {
   bracket: "Турнірна сітка",
   matches: "Матчі",
   standings: "Таблиця",
+  players: "Найкращі гравці",
 };
 
 function tabsFor(format: Tournament["format"]): TabId[] {
-  if (format === "playoff") return ["overview", "bracket", "matches"];
-  if (format === "groups") return ["overview", "matches", "standings"];
-  return ["overview", "bracket", "matches", "standings"];
+  if (format === "playoff") return ["overview", "bracket", "matches", "players"];
+  if (format === "groups") return ["overview", "matches", "standings", "players"];
+  return ["overview", "bracket", "matches", "standings", "players"];
 }
 
-export default function TournamentView({ tournament, teams, matches, standings }: Props) {
+export default function TournamentView({ tournament, teams, matches, standings, players }: Props) {
   const tabs = tabsFor(tournament.format);
   const [active, setActive] = useState<TabId>("overview");
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
@@ -102,6 +105,9 @@ export default function TournamentView({ tournament, teams, matches, standings }
         {active === "matches" ? <MatchesList matches={matches} teamNames={teamNames} /> : null}
         {active === "standings" ? (
           <StandingsTable rows={standings} teamNames={teamNames} rules={tournament.rules} />
+        ) : null}
+        {active === "players" ? (
+          <PlayersTable players={players} teamNames={teamNames} statLabel={tournament.statLabel} />
         ) : null}
       </div>
     </div>

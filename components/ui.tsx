@@ -12,10 +12,6 @@ export function MatchStatusBadge({ status }: { status: MatchStatus }) {
   return <span className={`badge badge--${status}`}>{matchStatusLabel[status]}</span>;
 }
 
-export function DemoBadge() {
-  return <span className="badge badge--demo">Демо</span>;
-}
-
 interface EmptyStateProps {
   title: string;
   text?: string;

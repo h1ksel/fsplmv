@@ -29,13 +29,6 @@ export default function AboutPage() {
           </section>
         ))}
       </div>
-      <section className="card stack stack--tight">
-        <h2 className="h3">Поточний стан</h2>
-        <p>
-          Сайт перебуває в розробці та працює в демонстраційному режимі. Турніри, команди й результати
-          на сторінках — зразки для перевірки інтерфейсу, вони позначені як «Демо».
-        </p>
-      </section>
     </div>
   );
 }

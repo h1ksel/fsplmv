@@ -40,17 +40,20 @@ export default function BracketView({ matches, teamNames }: Props) {
       <EmptyState
         icon={<GitBranch size={26} strokeWidth={1.5} />}
         title="Турнірну сітку ще не створено"
-        text="Додайте учасників і створіть сітку. Інструменти організатора з’являться разом з адміністративною панеллю."
+        text="Сітка з’явиться, коли організатор додасть учасників і створить матчі плей-оф."
       />
     );
   }
 
-  const totalRounds = Math.max(...playoff.map((item) => item.round));
+  const thirdPlace = playoff.find((item) => item.isThirdPlace);
+  const main = playoff.filter((item) => !item.isThirdPlace);
+  const totalRounds = Math.max(...main.map((item) => item.round));
   const rounds = Array.from({ length: totalRounds }, (_, index) =>
-    playoff.filter((item) => item.round === index + 1).sort((a, b) => a.position - b.position),
+    main.filter((item) => item.round === index + 1).sort((a, b) => a.position - b.position),
   );
 
   return (
+    <div className="stack stack--tight">
     <div className="bracket-scroll" tabIndex={0} role="region" aria-label="Турнірна сітка, прокручується по горизонталі">
       <div className="bracket">
         {rounds.map((roundMatches, roundIndex) => (
@@ -76,6 +79,13 @@ export default function BracketView({ matches, teamNames }: Props) {
           </section>
         ))}
       </div>
+    </div>
+    {thirdPlace ? (
+      <section className="bracket-third" aria-label="Матч за 3 місце">
+        <h3 className="bracket-round__title">Матч за 3 місце</h3>
+        <BracketMatch match={thirdPlace} teamNames={teamNames} />
+      </section>
+    ) : null}
     </div>
   );
 }

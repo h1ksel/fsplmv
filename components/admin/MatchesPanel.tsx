@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { roundTitle } from "@/lib/format";
-import { buildBracket, buildRoundRobin, isPowerOfTwo, shuffle } from "@/lib/admin-utils";
+import { buildRoundRobin, buildThirdPlaceMatch } from "@/lib/admin-utils";
 import { getBrowserClient } from "@/lib/supabase/client";
-import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import type { MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
+import BracketCreator from "./BracketCreator";
 import ScoreEditor from "./ScoreEditor";
 
 interface Props {
@@ -16,25 +17,31 @@ interface Props {
 }
 
 export default function MatchesPanel({ tournament, teams, matches, notify, reload }: Props) {
-  const [selected, setSelected] = useState<string[]>(() => teams.map((team) => team.id));
-  const [random, setRandom] = useState(true);
   const [error, setError] = useState("");
+  const [groupRound, setGroupRound] = useState("1");
+  const [groupHome, setGroupHome] = useState("");
+  const [groupAway, setGroupAway] = useState("");
 
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
   const playoff = matches.filter((item) => item.stage === "playoff");
   const group = matches.filter((item) => item.stage === "group");
   const playoffRounds = Math.max(0, ...playoff.map((item) => item.round));
+  const hasThirdPlace = playoff.some((item) => item.is_third_place);
   const hasPlayoff = tournament.format !== "groups";
   const hasGroups = tournament.format !== "playoff";
 
-  async function insertMatches(rows: object[], message: string) {
+  async function insertMatches(rows: NewMatch[], message: string): Promise<boolean> {
     const sb = getBrowserClient();
-    if (!sb) return;
+    if (!sb) return false;
     setError("");
     const { error: insertError } = await sb.from("matches").insert(rows);
-    if (insertError) return setError(insertError.message);
+    if (insertError) {
+      setError(insertError.message);
+      return false;
+    }
     notify(message);
     await reload();
+    return true;
   }
 
   async function clear(stage: "group" | "playoff") {
@@ -48,21 +55,50 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
     await reload();
   }
 
-  function createBracket() {
-    if (!isPowerOfTwo(selected.length)) {
-      return setError("Для сітки потрібна кількість команд 2, 4, 8, 16 або 32. Зараз вибрано: " + selected.length);
-    }
-    const ordered = teams.filter((team) => selected.includes(team.id)).map((team) => team.id);
-    void insertMatches(buildBracket(tournament.id, random ? shuffle(ordered) : ordered), "Сітку створено");
-  }
-
   function createRoundRobin() {
     if (teams.length < 2) return setError("Додайте щонайменше дві команди");
     void insertMatches(buildRoundRobin(tournament.id, teams.map((team) => team.id)), "Матчі групового етапу створено");
   }
 
+  function addThirdPlace() {
+    void insertMatches([buildThirdPlaceMatch(tournament.id, playoffRounds)], "Матч за 3 місце додано");
+  }
+
+  function addGroupMatch(event: FormEvent) {
+    event.preventDefault();
+    const round = Number(groupRound);
+    if (!Number.isInteger(round) || round < 1) return setError("Номер туру має бути числом від 1");
+    if (!groupHome || !groupAway) return setError("Виберіть обидві команди");
+    if (groupHome === groupAway) return setError("Виберіть дві різні команди");
+    const inRound = group.filter((item) => item.round === round);
+    const position = inRound.length > 0 ? Math.max(...inRound.map((item) => item.position)) + 1 : 0;
+    void insertMatches(
+      [{
+        tournament_id: tournament.id,
+        stage: "group",
+        round,
+        position,
+        home_team_id: groupHome,
+        away_team_id: groupAway,
+        status: "scheduled",
+        is_third_place: false,
+      }],
+      "Матч додано",
+    ).then((ok) => {
+      if (ok) {
+        setGroupHome("");
+        setGroupAway("");
+      }
+    });
+  }
+
   const playoffRoundsList = Array.from({ length: playoffRounds }, (_, index) => index + 1);
   const groupRoundsList = [...new Set(group.map((item) => item.round))].sort((a, b) => a - b);
+
+  const saved = async (message: string) => {
+    notify(message);
+    await reload();
+  };
 
   return (
     <section className="stack">
@@ -72,37 +108,13 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
       {hasGroups && group.length === 0 ? (
         <div className="card stack stack--tight">
           <h3>Груповий етап</h3>
-          <p className="muted">Кожна команда зіграє з кожною. Матчі розподіляться по турах автоматично.</p>
+          <p className="muted">Кожна команда зіграє з кожною. Матчі розподіляться по турах автоматично. Нижче можна додавати матчі й вручну.</p>
           <button type="button" className="btn btn--secondary" onClick={createRoundRobin}>Створити матчі групового етапу</button>
         </div>
       ) : null}
 
       {hasPlayoff && playoff.length === 0 ? (
-        <div className="card stack stack--tight">
-          <h3>Турнірна сітка</h3>
-          <p className="muted">Виберіть команди сітки. Їх кількість має бути 2, 4, 8, 16 або 32.</p>
-          <ul className="team-pick">
-            {teams.map((team) => (
-              <li key={team.id}>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(team.id)}
-                    onChange={(e) =>
-                      setSelected((current) => (e.target.checked ? [...current, team.id] : current.filter((id) => id !== team.id)))
-                    }
-                  />
-                  {team.name}
-                </label>
-              </li>
-            ))}
-          </ul>
-          <label className="check">
-            <input type="checkbox" checked={random} onChange={(e) => setRandom(e.target.checked)} />
-            Випадковий порядок (жеребкування)
-          </label>
-          <button type="button" className="btn btn--secondary" onClick={createBracket}>Створити сітку ({selected.length})</button>
-        </div>
+        <BracketCreator tournamentId={tournament.id} teams={teams} create={insertMatches} fail={setError} />
       ) : null}
 
       {playoffRoundsList.map((round) => (
@@ -116,17 +128,21 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
                 <ScoreEditor
                   key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}`}
                   match={item}
+                  teams={teams}
                   teamNames={teamNames}
-                  label={roundTitle(playoffRounds, round)}
-                  onSaved={async (message) => {
-                    notify(message);
-                    await reload();
-                  }}
+                  label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
+                  onSaved={saved}
                 />
               ))}
           </ul>
         </div>
       ))}
+
+      {playoff.length > 0 && !hasThirdPlace && playoffRounds >= 2 ? (
+        <div>
+          <button type="button" className="btn btn--secondary btn--small" onClick={addThirdPlace}>Додати матч за 3 місце</button>
+        </div>
+      ) : null}
 
       {groupRoundsList.map((round) => (
         <div key={`g${round}`} className="stack stack--tight">
@@ -137,19 +153,51 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
               .sort((a, b) => a.position - b.position)
               .map((item) => (
                 <ScoreEditor
-                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}`}
+                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}`}
                   match={item}
+                  teams={teams}
                   teamNames={teamNames}
                   label={`Тур ${round}`}
-                  onSaved={async (message) => {
-                    notify(message);
-                    await reload();
-                  }}
+                  canDelete
+                  onSaved={saved}
                 />
               ))}
           </ul>
         </div>
       ))}
+
+      {hasGroups && teams.length >= 2 ? (
+        <form className="card stack stack--tight" onSubmit={addGroupMatch}>
+          <h3>Додати матч групового етапу</h3>
+          <div className="form__row">
+            <label className="field">
+              <span className="field__label">Тур</span>
+              <input type="number" min={1} inputMode="numeric" value={groupRound} onChange={(e) => setGroupRound(e.target.value)} />
+            </label>
+          </div>
+          <div className="form__row">
+            <label className="field">
+              <span className="field__label">Господарі</span>
+              <select value={groupHome} onChange={(e) => setGroupHome(e.target.value)}>
+                <option value="">Виберіть команду</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field__label">Гості</span>
+              <select value={groupAway} onChange={(e) => setGroupAway(e.target.value)}>
+                <option value="">Виберіть команду</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <button type="submit" className="btn btn--secondary">Додати матч</button>
+        </form>
+      ) : null}
 
       {playoff.length > 0 || group.length > 0 ? (
         <div className="admin-danger">

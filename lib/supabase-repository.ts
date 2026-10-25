@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { computeStandings } from "@/lib/standings";
-import { toMatch, toTeam, toTournament } from "@/lib/mappers";
+import { toMatch, toPlayer, toTeam, toTournament } from "@/lib/mappers";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/client";
 import type { TournamentRepository } from "@/types";
-import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import type { MatchRow, PlayerRow, TeamRow, TournamentRow } from "@/types/db";
 
 function db() {
   return createClient(supabaseUrl as string, supabaseKey as string, {
@@ -45,6 +45,16 @@ export const supabaseRepository: TournamentRepository = {
   },
   getTeams: loadTeams,
   getMatches: loadMatches,
+  async getPlayers(tournamentId) {
+    const { data, error } = await db()
+      .from("players")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .order("stat", { ascending: false })
+      .order("name");
+    if (error) throw new Error(error.message);
+    return (data as PlayerRow[]).map(toPlayer);
+  },
   async getStandings(tournamentId) {
     const [teams, matches] = await Promise.all([loadTeams(tournamentId), loadMatches(tournamentId)]);
     return computeStandings(teams, matches);

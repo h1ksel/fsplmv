@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, Users } from "lucide-react";
-import { DemoBadge, TournamentStatusBadge } from "@/components/ui";
+import { TournamentStatusBadge } from "@/components/ui";
 import { formatDate, formatLabel, pluralTeams } from "@/lib/format";
 import type { Tournament } from "@/types";
 
@@ -19,7 +19,6 @@ export default function TournamentCard({ tournament, teamsCount }: Props) {
     <article className="card tournament-card">
       <div className="tournament-card__badges">
         <TournamentStatusBadge status={tournament.status} />
-        {tournament.isDemo ? <DemoBadge /> : null}
       </div>
       <h3 className="tournament-card__title">{tournament.name}</h3>
       <p className="muted">{tournament.sport} · {formatLabel[tournament.format]}</p>

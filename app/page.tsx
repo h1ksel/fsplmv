@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import MatchRow from "@/components/tournament/MatchRow";
 import TournamentCard from "@/components/tournament/TournamentCard";
-import { DemoBadge, EmptyState, SectionHeading } from "@/components/ui";
+import { EmptyState, SectionHeading } from "@/components/ui";
 import { repository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +55,6 @@ export default async function HomePage() {
           <SectionHeading title="Останні результати" />
           {recent.length > 0 ? (
             <>
-              <p className="muted demo-note"><DemoBadge /> Зразки результатів для перевірки інтерфейсу</p>
               <ul className="grid grid--matches">
                 {recent.map((item) => (
                   <MatchRow

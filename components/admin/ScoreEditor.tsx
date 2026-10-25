@@ -5,12 +5,14 @@ import { Check, Minus, Plus } from "lucide-react";
 import { matchStatusLabel } from "@/lib/format";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { MatchStatus } from "@/types";
-import type { MatchRow } from "@/types/db";
+import type { MatchRow, TeamRow } from "@/types/db";
 
 interface Props {
   match: MatchRow;
+  teams: TeamRow[];
   teamNames: Record<string, string>;
   label: string;
+  canDelete?: boolean;
   onSaved: (message: string) => void;
 }
 
@@ -36,11 +38,13 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (value: 
   );
 }
 
-export default function ScoreEditor({ match, teamNames, label, onSaved }: Props) {
+export default function ScoreEditor({ match, teams, teamNames, label, canDelete = false, onSaved }: Props) {
   const [home, setHome] = useState(match.home_score ?? 0);
   const [away, setAway] = useState(match.away_score ?? 0);
   const [status, setStatus] = useState<MatchStatus>(match.status);
   const [startsAt, setStartsAt] = useState(match.starts_at ? match.starts_at.slice(0, 16) : "");
+  const [homeTeam, setHomeTeam] = useState(match.home_team_id ?? "");
+  const [awayTeam, setAwayTeam] = useState(match.away_team_id ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -72,6 +76,30 @@ export default function ScoreEditor({ match, teamNames, label, onSaved }: Props)
       .update({ starts_at: startsAt || null })
       .eq("id", match.id);
     if (updateError) setError(updateError.message);
+  }
+
+  async function saveTeams() {
+    const sb = getBrowserClient();
+    if (!sb) return;
+    if (homeTeam && homeTeam === awayTeam) return setError("Виберіть дві різні команди");
+    setBusy(true);
+    setError("");
+    const { error: updateError } = await sb
+      .from("matches")
+      .update({ home_team_id: homeTeam || null, away_team_id: awayTeam || null })
+      .eq("id", match.id);
+    setBusy(false);
+    if (updateError) return setError(updateError.message);
+    onSaved("Команди матчу збережено");
+  }
+
+  async function removeMatch() {
+    if (!window.confirm("Видалити цей матч?")) return;
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: deleteError } = await sb.from("matches").delete().eq("id", match.id);
+    if (deleteError) return setError(deleteError.message);
+    onSaved("Матч видалено");
   }
 
   return (
@@ -134,6 +162,38 @@ export default function ScoreEditor({ match, teamNames, label, onSaved }: Props)
           <p className="muted">Матч стане доступним, коли визначаться обидві команди.</p>
         </>
       )}
+      <details className="match-teams">
+        <summary>Команди матчу</summary>
+        <div className="stack stack--tight">
+          <label className="field">
+            <span className="field__label">Господарі</span>
+            <select value={homeTeam} onChange={(e) => setHomeTeam(e.target.value)}>
+              <option value="">Визначиться</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>{team.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field__label">Гості</span>
+            <select value={awayTeam} onChange={(e) => setAwayTeam(e.target.value)}>
+              <option value="">Визначиться</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>{team.name}</option>
+              ))}
+            </select>
+          </label>
+          {match.status === "finished" ? (
+            <p className="muted">Матч уже завершено. Після зміни команд збережіть результат ще раз.</p>
+          ) : null}
+          <div className="score-card__actions">
+            <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={saveTeams}>Зберегти команди</button>
+            {canDelete ? (
+              <button type="button" className="btn btn--danger btn--small" onClick={removeMatch}>Видалити матч</button>
+            ) : null}
+          </div>
+        </div>
+      </details>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
     </li>
   );

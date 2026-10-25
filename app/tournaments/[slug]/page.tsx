@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, Trophy } from "lucide-react";
 import AutoRefresh from "@/components/AutoRefresh";
 import TournamentView from "@/components/tournament/TournamentView";
-import { Breadcrumbs, DemoBadge, TournamentStatusBadge } from "@/components/ui";
+import { Breadcrumbs, TournamentStatusBadge } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { repository } from "@/lib/repository";
 
@@ -24,10 +24,11 @@ export default async function TournamentPage({ params }: Props) {
   const tournament = await repository.getTournament(slug);
   if (!tournament) notFound();
 
-  const [teams, matches, standings] = await Promise.all([
+  const [teams, matches, standings, players] = await Promise.all([
     repository.getTeams(tournament.id),
     repository.getMatches(tournament.id),
     repository.getStandings(tournament.id),
+    repository.getPlayers(tournament.id),
   ]);
 
   return (
@@ -42,7 +43,6 @@ export default async function TournamentPage({ params }: Props) {
       <header className="tournament-head">
         <div className="tournament-card__badges">
           <TournamentStatusBadge status={tournament.status} />
-          {tournament.isDemo ? <DemoBadge /> : null}
         </div>
         <h1>{tournament.name}</h1>
         <ul className="meta-list meta-list--row">
@@ -51,7 +51,7 @@ export default async function TournamentPage({ params }: Props) {
         </ul>
       </header>
       {tournament.status === "live" ? <AutoRefresh /> : null}
-      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} />
+      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} players={players} />
     </div>
   );
 }
