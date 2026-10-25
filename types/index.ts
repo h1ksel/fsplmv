@@ -1,0 +1,63 @@
+export type TournamentStatus = "upcoming" | "live" | "finished";
+export type MatchStatus = "scheduled" | "live" | "finished";
+export type TournamentFormat = "playoff" | "groups" | "groups-playoff";
+export type MatchStage = "group" | "playoff";
+
+export interface TournamentRules {
+  allowsDraws: boolean;
+  diffLabel: string;
+}
+
+export interface Tournament {
+  id: string;
+  slug: string;
+  name: string;
+  sport: string;
+  status: TournamentStatus;
+  format: TournamentFormat;
+  season: string;
+  startDate: string;
+  endDate?: string;
+  description: string;
+  rules: TournamentRules;
+  isDemo: boolean;
+}
+
+export interface Team {
+  id: string;
+  tournamentId: string;
+  name: string;
+}
+
+export interface Match {
+  id: string;
+  tournamentId: string;
+  stage: MatchStage;
+  round: number;
+  position: number;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+  homeScore: number | null;
+  awayScore: number | null;
+  status: MatchStatus;
+  date?: string;
+}
+
+export interface StandingRow {
+  teamId: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalDiff: number;
+  points: number;
+}
+
+export interface TournamentRepository {
+  getTournaments(): Promise<Tournament[]>;
+  getTournament(slug: string): Promise<Tournament | null>;
+  getTeams(tournamentId: string): Promise<Team[]>;
+  getMatches(tournamentId: string): Promise<Match[]>;
+  getStandings(tournamentId: string): Promise<StandingRow[]>;
+  getRecentResults(limit: number): Promise<Match[]>;
+}

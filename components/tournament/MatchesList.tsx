@@ -1,0 +1,62 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { EmptyState, FilterGroup } from "@/components/ui";
+import { roundTitle } from "@/lib/format";
+import type { Match, MatchStatus } from "@/types";
+import MatchRow from "./MatchRow";
+
+type Filter = "all" | MatchStatus;
+
+const options: { value: Filter; label: string }[] = [
+  { value: "all", label: "Усі" },
+  { value: "scheduled", label: "Запланованийные" },
+  { value: "live", label: "Тривають" },
+  { value: "finished", label: "Завершені" },
+];
+
+export default function MatchesList({ matches, teamNames }: { matches: Match[]; teamNames: Record<string, string> }) {
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const playoffRounds = useMemo(
+    () => Math.max(0, ...matches.filter((item) => item.stage === "playoff").map((item) => item.round)),
+    [matches],
+  );
+
+  const visible = useMemo(
+    () =>
+      matches
+        .filter((item) => filter === "all" || item.status === filter)
+        .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999")),
+    [matches, filter],
+  );
+
+  if (matches.length === 0) {
+    return (
+      <EmptyState
+        title="Матчів поки немає"
+        text="Розклад з’явиться після створення матчів турніру."
+      />
+    );
+  }
+
+  return (
+    <div className="stack">
+      <FilterGroup label="Статус матчу" options={options} value={filter} onChange={setFilter} />
+      {visible.length > 0 ? (
+        <ul className="grid grid--matches" aria-live="polite">
+          {visible.map((item) => (
+            <MatchRow
+              key={item.id}
+              match={item}
+              teamNames={teamNames}
+              stageLabel={item.stage === "group" ? `Груповий етап, тур ${item.round}` : roundTitle(playoffRounds, item.round)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="Немає матчів з таким статусом" />
+      )}
+    </div>
+  );
+}
