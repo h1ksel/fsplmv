@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SnakeEasterEgg from "@/components/SnakeEasterEgg";
 import SocialIcon from "@/components/SocialIcon";
 import { safeHref } from "@/lib/links";
 import { repository } from "@/lib/repository";
@@ -50,6 +51,7 @@ export default async function SiteFooter() {
           <p className="muted">© {new Date().getFullYear()} ФСПЛМВ</p>
           <span className="footer-links">
             <Link href="/admin" className="muted footer-admin">Для організаторів</Link>
+            <SnakeEasterEgg />
           </span>
         </div>
       </div>
