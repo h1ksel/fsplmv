@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { LogOut } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import AdminNav from "./AdminNav";
-import { RoleProvider, type StaffRole } from "./role";
+import { OwnerProvider, RoleProvider, type StaffRole } from "./role";
 
 type State = "loading" | "unconfigured" | "anon" | "denied" | "ok";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("loading");
   const [role, setRole] = useState<StaffRole>("judge");
+  const [isOwner, setIsOwner] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,7 +30,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       if (legacy.data) setRole("admin");
       return setState(legacy.data ? "ok" : "denied");
     }
-    setRole((data as { role?: string }).role === "judge" ? "judge" : "admin");
+    const rawRole = (data as { role?: string }).role;
+    setRole(rawRole === "judge" ? "judge" : "admin");
+    setIsOwner(rawRole === "owner");
     setState("ok");
   }, []);
 
@@ -106,7 +109,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           <LogOut size={16} aria-hidden="true" /> Вийти
         </button>
       </div>
-      <RoleProvider value={role}>{children}</RoleProvider>
+      <OwnerProvider value={isOwner}>
+        <RoleProvider value={role}>{children}</RoleProvider>
+      </OwnerProvider>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 -- 1) Ролі: admin (повний доступ) і judge (суддя: лише рахунок матчів і показники гравців).
 alter table public.organizers add column if not exists role text not null default 'admin';
 alter table public.organizers drop constraint if exists organizers_role_check;
-alter table public.organizers add constraint organizers_role_check check (role in ('admin', 'judge'));
+alter table public.organizers add constraint organizers_role_check check (role in ('admin', 'judge', 'owner'));
 
 create or replace function public.is_admin()
 returns boolean
@@ -10,7 +10,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (select 1 from public.organizers where user_id = auth.uid() and role = 'admin')
+  select exists (select 1 from public.organizers where user_id = auth.uid() and role in ('admin', 'owner'))
 $$;
 
 -- Писати в таблиці можуть лише адміністратори. Читати (включно з чернетками) можуть і судді.

@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Trash2, UserPlus } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
-import { useRole } from "./role";
+import { useIsOwner, useRole } from "./role";
 
 interface StaffRow {
   user_id: string;
   email: string;
-  role: "admin" | "judge";
+  role: "owner" | "admin" | "judge";
 }
 
 export default function StaffAdmin() {
   const isAdmin = useRole() === "admin";
+  const isOwner = useIsOwner();
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [email, setEmail] = useState("");
@@ -45,6 +46,10 @@ export default function StaffAdmin() {
   }, [isAdmin, load]);
 
   if (!isAdmin) return <p className="muted">Ця сторінка доступна лише адміністратору.</p>;
+
+  // До запуску migration-010 власника ще немає: тоді адміністратори керують, як раніше.
+  const ownerExists = staff.some((row) => row.role === "owner");
+  const canManageAdmins = isOwner || !ownerExists;
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -97,7 +102,7 @@ export default function StaffAdmin() {
       <div className="stack stack--tight">
         <h1>Судді</h1>
         <p className="muted">
-          Суддя бачить усі турніри (і чернетки). Може: вводити й виправляти рахунок, статус і час матчів; додавати команди й змінювати їхні назви; ставити команди в матчі сітки; додавати, змінювати й видаляти гравців, змінювати їхні показники та назву показника. Також може видаляти команди, створювати й видаляти матчі, сітку, матч за 3 місце та групові матчі. Не може: створювати, публікувати й видаляти турніри, додавати фото й файли регламенту, змінювати посилання сайту й керувати доступом.
+          Власник (один, недоторканний) має всі права адміністратора, призначає й знімає адміністраторів, і його ніхто не може змінити чи прибрати. Адміністратор керує лише суддями. Суддя бачить усі турніри (і чернетки). Може: вводити й виправляти рахунок, статус і час матчів; додавати команди й змінювати їхні назви; ставити команди в матчі сітки; додавати, змінювати й видаляти гравців, змінювати їхні показники та назву показника. Також може видаляти команди, створювати й видаляти матчі, сітку, матч за 3 місце та групові матчі. Не може: створювати, публікувати й видаляти турніри, додавати фото й файли регламенту, змінювати посилання сайту й керувати доступом.
         </p>
         {message ? <p className="notice" role="status">{message}</p> : null}
         {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
@@ -123,17 +128,23 @@ export default function StaffAdmin() {
           <li key={row.user_id} className="card admin-item">
             <span className="admin-item__title">{row.email}</span>
             <span className="tournament-card__badges">
-              <span className="badge">{row.role === "admin" ? "Адміністратор" : "Суддя"}</span>
-              {row.user_id === selfId ? (
+              <span className="badge">{row.role === "owner" ? "Власник" : row.role === "admin" ? "Адміністратор" : "Суддя"}</span>
+              {row.role === "owner" ? (
+                <span className="muted">{row.user_id === selfId ? "це ви, недоторканний" : "недоторканний"}</span>
+              ) : row.user_id === selfId ? (
                 <span className="muted">це ви</span>
               ) : (
                 <>
-                  <button type="button" className="btn btn--secondary btn--small" onClick={() => void changeRole(row, row.role === "admin" ? "judge" : "admin")}>
-                    {row.role === "admin" ? "Зробити суддею" : "Зробити адміністратором"}
-                  </button>
-                  <button type="button" className="icon-btn" onClick={() => void remove(row)} aria-label={`Прибрати доступ: ${row.email}`}>
-                    <Trash2 size={18} aria-hidden="true" />
-                  </button>
+                  {canManageAdmins ? (
+                    <button type="button" className="btn btn--secondary btn--small" onClick={() => void changeRole(row, row.role === "admin" ? "judge" : "admin")}>
+                      {row.role === "admin" ? "Зробити суддею" : "Зробити адміністратором"}
+                    </button>
+                  ) : null}
+                  {row.role === "judge" || canManageAdmins ? (
+                    <button type="button" className="icon-btn" onClick={() => void remove(row)} aria-label={`Прибрати доступ: ${row.email}`}>
+                      <Trash2 size={18} aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </>
               )}
             </span>
