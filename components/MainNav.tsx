@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { LayoutDashboard, Menu, X } from "lucide-react";
 
 const links = [
   { href: "/", label: "Головна" },
@@ -32,8 +32,16 @@ export default function MainNav() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+
   return (
-    <>
+    <div className="header-right">
+      {inAdmin ? null : (
+        <Link href="/admin" className="header-admin-btn" aria-label="Панель організатора">
+          <LayoutDashboard size={18} aria-hidden="true" />
+          <span>Панель</span>
+        </Link>
+      )}
       <button
         type="button"
         className="nav-toggle"
@@ -62,6 +70,6 @@ export default function MainNav() {
           })}
         </ul>
       </nav>
-    </>
+    </div>
   );
 }

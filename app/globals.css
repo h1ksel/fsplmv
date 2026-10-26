@@ -234,6 +234,8 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
   .grid--matches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { padding-block: 4.5rem; }
   .nav-toggle { display: none; }
+  .header-right .nav { order: 1; }
+  .header-right .header-admin-btn { order: 2; }
   .nav { display: block; position: static; padding: 0; border: 0; background: transparent; }
   .nav__list { flex-direction: row; }
 }
@@ -459,3 +461,9 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 .snake__key--down { grid-column: 2; grid-row: 2; }
 .snake__key--right { grid-column: 3; grid-row: 2; }
 @media (min-width: 900px) { .snake__pad { display: none; } }
+
+/* Кнопка переходу в панель організатора */
+.header-right { display: flex; align-items: center; gap: var(--space-3); }
+.header-admin-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--color-accent); color: #fff; font-weight: 600; text-decoration: none; transition: background-color 0.15s; }
+.header-admin-btn:hover { background: var(--color-accent-hover); }
+.header-admin-btn:active { background: #1F4D2C; }
