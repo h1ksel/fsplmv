@@ -525,3 +525,9 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
   .bracket-match__foot { padding: 4px 6px; font-size: 0.68rem; flex-wrap: wrap; }
   .bracket-round__title { font-size: 0.8rem; }
 }
+
+/* Горизонтальні смуги: без «желе» (гумового відскоку й хитання по вертикалі) */
+.tabs-scroll, .section-tabs__scroll, .bracket-scroll, .table-wrap { overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.tabs-scroll { scrollbar-width: none; touch-action: pan-x pan-y; }
+.tabs-scroll::-webkit-scrollbar { display: none; }
+.tabs { padding-bottom: 0; }
