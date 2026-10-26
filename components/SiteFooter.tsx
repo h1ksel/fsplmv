@@ -23,7 +23,10 @@ export default async function SiteFooter() {
       <div className="container site-footer__inner">
         <div className="site-footer__top">
           <div className="site-footer__about">
-            <p className="site-footer__brand">ФСПЛМВ</p>
+            <p className="site-footer__brand">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="ФСПЛМВ" className="site-footer__logo" />
+            </p>
             <p className="muted">Розклад, турнірні сітки та результати шкільних змагань</p>
           </div>
           {links.length > 0 ? (

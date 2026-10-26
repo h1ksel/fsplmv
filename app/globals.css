@@ -471,3 +471,5 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 .header-admin-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--color-accent); color: #fff; font-weight: 600; text-decoration: none; transition: background-color 0.15s; }
 .header-admin-btn:hover { background: var(--color-accent-hover); }
 .header-admin-btn:active { background: #1F4D2C; }
+
+.site-footer__logo { display: block; height: 52px; width: auto; }
