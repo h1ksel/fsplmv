@@ -12,6 +12,8 @@ import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
 import PlayersTable from "./PlayersTable";
 import StandingsTable from "./StandingsTable";
+import VoteBar from "./VoteBar";
+import VotingProvider from "./VotingProvider";
 
 type TabId = "overview" | "bracket" | "matches" | "standings" | "players";
 
@@ -53,6 +55,11 @@ export default function TournamentView({ tournament, teams, matches, standings, 
   const podium = useMemo(() => computePodium(matches), [matches]);
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
   const tournamentDocs = useMemo(() => documents.filter((doc) => !doc.matchId), [documents]);
+  const matchIds = useMemo(() => matches.map((item) => item.id), [matches]);
+  const hasOpenMatches = useMemo(
+    () => matches.some((item) => item.status === "scheduled" && item.homeTeamId && item.awayTeamId),
+    [matches],
+  );
   const docsByMatch = useMemo(() => {
     const map: Record<string, DocItem[]> = {};
     for (const doc of documents) if (doc.matchId) (map[doc.matchId] ??= []).push(doc);
@@ -70,6 +77,7 @@ export default function TournamentView({ tournament, teams, matches, standings, 
   };
 
   return (
+    <VotingProvider tournamentId={tournament.id} matchIds={matchIds}>
     <div className="stack">
       {podiumIsComplete(podium) ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
       <div className="tabs-scroll">
@@ -136,6 +144,7 @@ export default function TournamentView({ tournament, teams, matches, standings, 
             ) : null}
           </div>
         ) : null}
+        {active === "bracket" || active === "matches" ? <VoteBar hasOpenMatches={hasOpenMatches} /> : null}
         {active === "bracket" ? <BracketView matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
         {active === "matches" ? <MatchesList matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
         {active === "standings" ? (
@@ -146,5 +155,6 @@ export default function TournamentView({ tournament, teams, matches, standings, 
         ) : null}
       </div>
     </div>
+    </VotingProvider>
   );
 }

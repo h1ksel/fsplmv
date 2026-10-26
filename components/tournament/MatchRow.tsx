@@ -4,6 +4,7 @@ import DocLinks from "@/components/DocLinks";
 import type { DocItem } from "@/lib/documents";
 import { formatDate, getWinnerId } from "@/lib/format";
 import type { Match } from "@/types";
+import MatchVote from "./MatchVote";
 
 interface Props {
   match: Match;
@@ -36,6 +37,7 @@ export default function MatchRow({ match, teamNames, stageLabel, docs = [] }: Pr
       <p className="muted match-row__date">
         <CalendarDays size={14} aria-hidden="true" /> {formatDate(match.date, true)}
       </p>
+      <MatchVote match={match} teamNames={teamNames} />
       {docs.length > 0 ? (
         <div className="match-docs">
           <DocLinks docs={docs} compact />
