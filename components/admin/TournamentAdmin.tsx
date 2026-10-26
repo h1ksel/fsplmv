@@ -18,8 +18,8 @@ import PlayersPanel from "./PlayersPanel";
 import SectionTabs, { type SectionTab } from "./SectionTabs";
 
 const sectionTabs: SectionTab[] = [
-  { id: "matches", label: "Сітка" },
   { id: "status", label: "Публікація" },
+  { id: "matches", label: "Сітка" },
   { id: "teams", label: "Команди" },
   { id: "players", label: "Гравці" },
   { id: "photos", label: "Фото" },
@@ -165,12 +165,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
 
       <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => ["matches", "teams", "players"].includes(tab.id))} />
 
-      <div id="matches" className="admin-anchor">
-        <BracketPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
-      </div>
-
       {isAdmin ? (
-      <>
       <section id="status" className="card stack form admin-anchor">
         <h2>Публікація і статус</h2>
         <div className="filter-group" role="group" aria-label="Статус турніру">
@@ -203,9 +198,12 @@ export default function TournamentAdmin({ id }: { id: string }) {
           )}
         </div>
       </section>
-
-      </>
       ) : null}
+
+      <div id="matches" className="admin-anchor">
+        <BracketPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
+      </div>
+
 
       <section id="teams" className="card stack form admin-anchor">
         <h2>Команди ({teams.length})</h2>
