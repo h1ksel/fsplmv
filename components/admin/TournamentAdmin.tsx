@@ -166,7 +166,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
       <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => ["matches", "teams", "players"].includes(tab.id))} />
 
       <div id="matches" className="admin-anchor">
-        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} canManage={isAdmin} notify={notify} reload={reload} />
+        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} notify={notify} reload={reload} />
       </div>
 
       {isAdmin ? (
@@ -214,11 +214,9 @@ export default function TournamentAdmin({ id }: { id: string }) {
             {teams.map((team) => (
               <li key={team.id}>
                 <TeamNameField key={`${team.id}-${team.name}`} team={team} onSave={renameTeam} />
-                {isAdmin ? (
-                  <button type="button" className="icon-btn" onClick={() => removeTeam(team)} aria-label={`Видалити команду ${team.name}`}>
-                    <Trash2 size={18} aria-hidden="true" />
-                  </button>
-                ) : null}
+                <button type="button" className="icon-btn" onClick={() => removeTeam(team)} aria-label={`Видалити команду ${team.name}`}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
               </li>
             ))}
           </ul>

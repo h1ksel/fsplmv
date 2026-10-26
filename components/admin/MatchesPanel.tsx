@@ -6,6 +6,7 @@ import { buildRoundRobin, buildThirdPlaceMatch } from "@/lib/admin-utils";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { DocumentRow, MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
 import BracketCreator from "./BracketCreator";
+import { useRole } from "./role";
 import ScoreEditor from "./ScoreEditor";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function MatchesPanel({ tournament, teams, matches, documents = [], canManage = true, notify, reload }: Props) {
+  const isAdmin = useRole() === "admin";
   const [error, setError] = useState("");
   const [groupRound, setGroupRound] = useState("1");
   const [groupHome, setGroupHome] = useState("");
@@ -184,7 +186,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
                   poolNote={playoffPool(item).note}
                   teamNames={teamNames}
                   docs={documents.filter((doc) => doc.match_id === item.id)}
-                  limited={!canManage}
+                  limited={!isAdmin}
                   warnReset={downstreamPlayed(item)}
                   label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
                   onSaved={saved}
@@ -214,7 +216,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
                   teams={teams}
                   teamNames={teamNames}
                   docs={documents.filter((doc) => doc.match_id === item.id)}
-                  limited={!canManage}
+                  limited={!isAdmin}
                   warnReset={downstreamPlayed(item)}
                   label={`Тур ${round}`}
                   canDelete={canManage}
