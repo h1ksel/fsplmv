@@ -27,6 +27,24 @@ const sectionTabs: SectionTab[] = [
   { id: "about", label: "Про турнір" },
 ];
 
+function TeamNameField({ team, onSave }: { team: TeamRow; onSave: (team: TeamRow, name: string) => Promise<void> }) {
+  const [value, setValue] = useState(team.name);
+  return (
+    <input
+      className="team-name-input"
+      value={value}
+      maxLength={80}
+      aria-label={`Назва команди ${team.name}`}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => {
+        const next = value.trim();
+        if (next && next !== team.name) void onSave(team, next);
+        else setValue(team.name);
+      }}
+    />
+  );
+}
+
 export default function TournamentAdmin({ id }: { id: string }) {
   const router = useRouter();
   const isAdmin = useRole() === "admin";
@@ -98,6 +116,15 @@ export default function TournamentAdmin({ id }: { id: string }) {
     await reload();
   }
 
+  async function renameTeam(team: TeamRow, nextName: string) {
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: updateError } = await sb.from("teams").update({ name: nextName }).eq("id", team.id);
+    if (updateError) return setError(updateError.message);
+    notify("Назву команди змінено");
+    await reload();
+  }
+
   async function removeTeam(team: TeamRow) {
     if (!window.confirm(`Видалити команду «${team.name}»?`)) return;
     const sb = getBrowserClient();
@@ -136,7 +163,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
         {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
       </div>
 
-      <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => tab.id === "matches" || tab.id === "players")} />
+      <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => ["matches", "teams", "players"].includes(tab.id))} />
 
       <div id="matches" className="admin-anchor">
         <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} canManage={isAdmin} notify={notify} reload={reload} />
@@ -177,16 +204,21 @@ export default function TournamentAdmin({ id }: { id: string }) {
         </div>
       </section>
 
+      </>
+      ) : null}
+
       <section id="teams" className="card stack form admin-anchor">
         <h2>Команди ({teams.length})</h2>
         {teams.length > 0 ? (
           <ul className="team-admin-list">
             {teams.map((team) => (
               <li key={team.id}>
-                <span>{team.name}</span>
-                <button type="button" className="icon-btn" onClick={() => removeTeam(team)} aria-label={`Видалити команду ${team.name}`}>
-                  <Trash2 size={18} aria-hidden="true" />
-                </button>
+                <TeamNameField key={`${team.id}-${team.name}`} team={team} onSave={renameTeam} />
+                {isAdmin ? (
+                  <button type="button" className="icon-btn" onClick={() => removeTeam(team)} aria-label={`Видалити команду ${team.name}`}>
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -199,11 +231,9 @@ export default function TournamentAdmin({ id }: { id: string }) {
           <button type="submit" className="btn btn--secondary">Додати команди</button>
         </form>
       </section>
-      </>
-      ) : null}
 
       <div id="players" className="admin-anchor">
-        <PlayersPanel canManage={isAdmin} tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
+        <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
       </div>
 
       {isAdmin ? (

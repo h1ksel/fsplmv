@@ -110,10 +110,18 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
     if (homeTeam && homeTeam === awayTeam) return setError("Виберіть дві різні команди");
     setBusy(true);
     setError("");
-    const { error: updateError } = await sb
-      .from("matches")
-      .update({ home_team_id: homeTeam || null, away_team_id: awayTeam || null })
-      .eq("id", match.id);
+    let { error: updateError } = await sb.rpc("set_match_teams", {
+      p_match: match.id,
+      p_home: homeTeam || null,
+      p_away: awayTeam || null,
+    });
+    if (updateError && /could not find|schema cache|does not exist/i.test(updateError.message)) {
+      // migration-008 ще не виконано: старий спосіб (лише для адміністратора).
+      ({ error: updateError } = await sb
+        .from("matches")
+        .update({ home_team_id: homeTeam || null, away_team_id: awayTeam || null })
+        .eq("id", match.id));
+    }
     setBusy(false);
     if (updateError) return setError(updateError.message);
     onSaved("Команди матчу збережено");
@@ -188,7 +196,6 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
           <p className="muted">Матч стане доступним, коли визначаться обидві команди.</p>
         </>
       )}
-      {limited ? null : (
       <details className="match-teams">
         <summary>Команди матчу</summary>
         <div className="stack stack--tight">
@@ -223,7 +230,6 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
           </div>
         </div>
       </details>
-      )}
       {limited ? null : (
       <details className="match-teams">
         <summary>Регламент і файли{docs.length > 0 ? ` (${docs.length})` : ""}</summary>
