@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import AuthReturn from "@/components/AuthReturn";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import "./globals.css";
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="uk">
       <body>
         <a href="#content" className="skip-link">Перейти до вмісту</a>
+        <AuthReturn />
         <SiteHeader />
         <main id="content" className="main">{children}</main>
         <SiteFooter />

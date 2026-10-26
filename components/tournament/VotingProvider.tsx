@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberReturnPath } from "@/components/AuthReturn";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getBrowserClient } from "@/lib/supabase/client";
 
@@ -139,9 +140,10 @@ export default function VotingProvider({
     } catch {
       // сховище може бути недоступним
     }
+    rememberReturnPath();
     const { error: oauthError } = await sb.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}${window.location.pathname}` },
+      options: { redirectTo: `${window.location.origin}${window.location.pathname}${window.location.search}` },
     });
     if (oauthError) setError("Вхід через Google ще не налаштовано. Спробуйте пізніше.");
   }, []);
