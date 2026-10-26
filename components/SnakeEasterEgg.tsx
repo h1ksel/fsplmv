@@ -192,9 +192,9 @@ export default function SnakeEasterEgg() {
         return;
       }
       game.food = randomFood(game.snake);
-      // с каждым мячом чуть быстрее, но не быстрее 70 мс
+      // с каждым мячом чуть быстрее, но не быстрее 120 мс
       stopTimer();
-      timerRef.current = window.setInterval(tick, Math.max(70, 150 - game.score * 4));
+      timerRef.current = window.setInterval(tick, Math.max(120, 230 - game.score * 3));
     }
     render();
   }, [finish, render, stopTimer]);
@@ -205,7 +205,7 @@ export default function SnakeEasterEgg() {
     setScore(0);
     setPhase("playing");
     render();
-    timerRef.current = window.setInterval(tick, 150);
+    timerRef.current = window.setInterval(tick, 230);
   }, [render, stopTimer, tick]);
 
   const turn = useCallback(
