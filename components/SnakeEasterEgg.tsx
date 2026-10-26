@@ -70,7 +70,7 @@ function draw(ctx: CanvasRenderingContext2D, game: Game) {
   ctx.clearRect(0, 0, SIZE, SIZE);
   for (let x = 0; x < GRID; x += 1) {
     for (let y = 0; y < GRID; y += 1) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? "#eaf6ec" : "#dff0e3";
+      ctx.fillStyle = (x + y) % 2 === 0 ? "#ececeb" : "#e1e1df";
       ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
     }
   }
@@ -83,11 +83,11 @@ function draw(ctx: CanvasRenderingContext2D, game: Game) {
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#1f3d2a";
+  ctx.strokeStyle = "#1f2123";
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(fx, fy, CELL * 0.14, 0, Math.PI * 2);
-  ctx.fillStyle = "#1f3d2a";
+  ctx.fillStyle = "#1f2123";
   ctx.fill();
 
   // змея
@@ -96,7 +96,7 @@ function draw(ctx: CanvasRenderingContext2D, game: Game) {
     const x = segment.x * CELL + pad;
     const y = segment.y * CELL + pad;
     const size = CELL - pad * 2;
-    ctx.fillStyle = index === 0 ? "#24583a" : index % 2 === 0 ? "#347747" : "#3f8a55";
+    ctx.fillStyle = index === 0 ? "#26282a" : index % 2 === 0 ? "#4a4d50" : "#5d6165";
     ctx.beginPath();
     ctx.roundRect(x, y, size, size, 5);
     ctx.fill();
@@ -115,7 +115,7 @@ function draw(ctx: CanvasRenderingContext2D, game: Game) {
     ctx.arc(ex, ey, 2.4, 0, Math.PI * 2);
     ctx.fill();
   });
-  ctx.fillStyle = "#1f3d2a";
+  ctx.fillStyle = "#1f2123";
   [[cx + px + v.x, cy + py + v.y], [cx - px + v.x, cy - py + v.y]].forEach(([ex, ey]) => {
     ctx.beginPath();
     ctx.arc(ex, ey, 1.2, 0, Math.PI * 2);
