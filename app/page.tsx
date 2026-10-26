@@ -2,19 +2,17 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import TournamentCard from "@/components/tournament/TournamentCard";
 import { EmptyState, SectionHeading } from "@/components/ui";
-import PhotoGallery from "@/components/PhotoGallery";
 import PodiumCard from "@/components/tournament/PodiumCard";
 import { computePodium } from "@/lib/podium";
-import { coverUrlMap, photoUrl } from "@/lib/photos";
+import { coverUrlMap } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [tournaments, coverPhotos, homePhotos] = await Promise.all([
+  const [tournaments, coverPhotos] = await Promise.all([
     repository.getTournaments(),
     repository.getCoverPhotos(),
-    repository.getHomePhotos(12),
   ]);
   const covers = coverUrlMap(coverPhotos);
 
@@ -32,15 +30,6 @@ export default async function HomePage() {
       teams: await repository.getTeams(item.id),
     })),
   );
-  const tournamentById = Object.fromEntries(tournaments.map((item) => [item.id, item]));
-
-  const galleryItems = homePhotos.map((photo) => ({
-    id: photo.id,
-    url: photoUrl(photo.path),
-    caption: photo.caption,
-    label: tournamentById[photo.tournamentId]?.name,
-  }));
-
   const current = details.filter((item) => item.tournament.status !== "finished");
 
   return (
@@ -80,13 +69,6 @@ export default async function HomePage() {
             <EmptyState title="Поки турнірів немає" text="Актуальні турніри з’являться тут." />
           )}
         </section>
-
-        {galleryItems.length > 0 ? (
-          <section>
-            <SectionHeading title="Фото" />
-            <PhotoGallery items={galleryItems} />
-          </section>
-        ) : null}
       </div>
     </>
   );

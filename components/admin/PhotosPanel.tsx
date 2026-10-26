@@ -52,12 +52,6 @@ function PhotoItem({
         <span className="field__label">Підпис (необов’язково)</span>
         <input value={caption} maxLength={200} onChange={(e) => setCaption(e.target.value)} onBlur={() => caption !== photo.caption && void onChange(photo.id, { caption: caption.trim() }, "Підпис збережено")} />
       </label>
-      <div className="photo-admin__checks">
-        <label className="check">
-          <input type="checkbox" checked={photo.show_on_home} onChange={(e) => void onChange(photo.id, { show_on_home: e.target.checked }, e.target.checked ? "Фото буде на головній" : "Фото прибрано з головної")} />
-          На головній
-        </label>
-      </div>
       <div className="score-card__actions">
         <button type="button" className="btn btn--secondary btn--small" disabled={photo.is_cover} onClick={() => void onCover(photo)}>
           <Star size={16} aria-hidden="true" /> {photo.is_cover ? "Це обкладинка" : "Зробити обкладинкою"}
@@ -186,7 +180,7 @@ export default function PhotosPanel({ tournamentId, notify }: { tournamentId: st
     <section className="card stack form">
       <h2>Фото</h2>
       <p className="muted">
-        Фото показуються на сторінці турніру. Обкладинка стоїть угорі сторінки й на картці турніру, а відмічені «На головній» — у блоці «Фото» на головній сторінці. Великі фото стискаються автоматично.
+        Фото показуються на сторінці турніру. Обкладинка стоїть угорі сторінки й на картці турніру. Великі фото стискаються автоматично.
       </p>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
       {busy ? <p className="notice" role="status">{busy}</p> : null}
