@@ -7,7 +7,7 @@ import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { DOC_BUCKET } from "@/lib/documents";
 import { PHOTO_BUCKET } from "@/lib/photos";
 import { getBrowserClient } from "@/lib/supabase/client";
-import { roundTitle, tournamentStatusLabel } from "@/lib/format";
+import { tournamentStatusLabel } from "@/lib/format";
 import type { TournamentStatus } from "@/types";
 import type { DocumentRow, MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import DocumentsEditor from "./DocumentsEditor";
@@ -151,21 +151,6 @@ export default function TournamentAdmin({ id }: { id: string }) {
     router.push("/admin");
   }
 
-  const teamNameById = Object.fromEntries(teams.map((team) => [team.id, team.name]));
-  const playoffRoundsCount = Math.max(0, ...matches.filter((item) => item.stage === "playoff").map((item) => item.round));
-  const matchDocLabels = [...matches]
-    .sort((a, b) => (a.stage === b.stage ? a.round - b.round || a.position - b.position : a.stage === "group" ? -1 : 1))
-    .map((match) => {
-      const stage = match.stage === "group"
-        ? `Тур ${match.round}`
-        : match.is_third_place
-          ? "Матч за 3 місце"
-          : roundTitle(playoffRoundsCount, match.round);
-      const home = match.home_team_id ? teamNameById[match.home_team_id] : "Визначиться";
-      const away = match.away_team_id ? teamNameById[match.away_team_id] : "Визначиться";
-      return { match, title: `${stage}: ${home} — ${away}` };
-    });
-
   if (state === "loading") return <p className="muted">Завантаження…</p>;
   if (state === "missing" || !tournament) return <p className="muted">Турнір не знайдено.</p>;
 
@@ -257,7 +242,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
 
       <section id="docs" className="card stack form admin-anchor">
         <h2>Регламент турніру</h2>
-        <p className="muted">Файл або посилання, яке бачать усі на сторінці турніру в розділі «Огляд». Регламент для окремого матчу додається нижче, у блоці «Регламент матчів».</p>
+        <p className="muted">Файл або посилання, яке бачать усі на сторінці турніру в розділі «Огляд».</p>
         <DocumentsEditor
           tournamentId={tournament.id}
           matchId={null}
@@ -267,29 +252,6 @@ export default function TournamentAdmin({ id }: { id: string }) {
             await reload();
           }}
         />
-        {matches.length > 0 ? (
-          <div className="stack stack--tight">
-            <h3>Регламент матчів</h3>
-            <p className="muted">Натисніть на матч, щоб додати або змінити його файл чи посилання.</p>
-            {matchDocLabels.map(({ match, title }) => {
-              const own = documents.filter((doc) => doc.match_id === match.id);
-              return (
-                <details key={match.id} className="match-teams">
-                  <summary>{title}{own.length > 0 ? ` (${own.length})` : ""}</summary>
-                  <DocumentsEditor
-                    tournamentId={tournament.id}
-                    matchId={match.id}
-                    docs={own}
-                    onChanged={async (text) => {
-                      notify(text);
-                      await reload();
-                    }}
-                  />
-                </details>
-              );
-            })}
-          </div>
-        ) : null}
       </section>
 
       <form id="about" className="card stack form admin-anchor" onSubmit={saveInfo}>

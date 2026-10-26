@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatDate, formatLabel } from "@/lib/format";
 import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
 import DocLinks from "@/components/DocLinks";
@@ -13,10 +13,10 @@ import MatchesList from "./MatchesList";
 import PlayersTable from "./PlayersTable";
 import StaffProvider from "./StaffProvider";
 import StandingsTable from "./StandingsTable";
-import VoteBar from "./VoteBar";
-import VotingProvider from "./VotingProvider";
+import VotingPanel from "./VotingPanel";
+import VotingProvider, { OPEN_TAB_KEY, useVoting } from "./VotingProvider";
 
-type TabId = "overview" | "bracket" | "matches" | "standings" | "players";
+type TabId = "overview" | "bracket" | "matches" | "votes" | "standings" | "players";
 
 interface Props {
   tournament: Tournament;
@@ -32,6 +32,7 @@ const tabLabels: Record<TabId, string> = {
   overview: "Огляд",
   bracket: "Турнірна сітка",
   matches: "Матчі",
+  votes: "Голосування",
   standings: "Таблиця",
   players: "Найкращі гравці",
 };
@@ -42,25 +43,35 @@ function tabsFor(format: Tournament["format"]): TabId[] {
   return ["overview", "bracket", "matches", "standings", "players"];
 }
 
-export default function TournamentView({ tournament, teams, matches, standings, players, photos = [], documents = [] }: Props) {
-  const tabs = tabsFor(tournament.format);
+function TournamentBody({ tournament, teams, matches, standings, players, photos = [], documents = [] }: Props) {
+  const { enabled: votingEnabled } = useVoting();
+  const baseTabs = tabsFor(tournament.format);
+  const votingAvailable = votingEnabled && matches.some((item) => item.homeTeamId && item.awayTeamId);
+  const tabs: TabId[] = votingAvailable ? [...baseTabs.slice(0, baseTabs.indexOf("matches") + 1), "votes", ...baseTabs.slice(baseTabs.indexOf("matches") + 1)] : baseTabs;
   // Головна вкладка: сітка, якщо вона є; інакше таблиця або матчі; порожній турнір починається з огляду.
   const [active, setActive] = useState<TabId>(() => {
     const hasPlayoff = matches.some((item) => item.stage === "playoff");
     const hasGroup = matches.some((item) => item.stage === "group");
-    if (hasPlayoff && tabs.includes("bracket")) return "bracket";
-    if (hasGroup && tabs.includes("standings")) return "standings";
+    if (hasPlayoff && baseTabs.includes("bracket")) return "bracket";
+    if (hasGroup && baseTabs.includes("standings")) return "standings";
     if (matches.length > 0) return "matches";
     return "overview";
   });
   const podium = useMemo(() => computePodium(matches), [matches]);
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
   const tournamentDocs = useMemo(() => documents.filter((doc) => !doc.matchId), [documents]);
-  const matchIds = useMemo(() => matches.map((item) => item.id), [matches]);
-  const hasOpenMatches = useMemo(
-    () => matches.some((item) => item.status === "scheduled" && item.homeTeamId && item.awayTeamId),
-    [matches],
-  );
+  // Після входу через Google повертаємося одразу на вкладку голосування.
+  useEffect(() => {
+    if (!votingAvailable) return;
+    try {
+      if (window.sessionStorage.getItem(OPEN_TAB_KEY)) {
+        window.sessionStorage.removeItem(OPEN_TAB_KEY);
+        setActive("votes");
+      }
+    } catch {
+      // сховище може бути недоступним
+    }
+  }, [votingAvailable]);
   const docsByMatch = useMemo(() => {
     const map: Record<string, DocItem[]> = {};
     for (const doc of documents) if (doc.matchId) (map[doc.matchId] ??= []).push(doc);
@@ -78,8 +89,6 @@ export default function TournamentView({ tournament, teams, matches, standings, 
   };
 
   return (
-    <StaffProvider>
-    <VotingProvider tournamentId={tournament.id} matchIds={matchIds}>
     <div className="stack">
       {podiumIsComplete(podium) ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
       <div className="tabs-scroll">
@@ -146,9 +155,9 @@ export default function TournamentView({ tournament, teams, matches, standings, 
             ) : null}
           </div>
         ) : null}
-        {active === "bracket" || active === "matches" ? <VoteBar hasOpenMatches={hasOpenMatches} /> : null}
         {active === "bracket" ? <BracketView matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
         {active === "matches" ? <MatchesList matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
+        {active === "votes" ? <VotingPanel matches={matches} teamNames={teamNames} /> : null}
         {active === "standings" ? (
           <StandingsTable rows={standings} teamNames={teamNames} rules={tournament.rules} />
         ) : null}
@@ -157,7 +166,16 @@ export default function TournamentView({ tournament, teams, matches, standings, 
         ) : null}
       </div>
     </div>
-    </VotingProvider>
+  );
+}
+
+export default function TournamentView(props: Props) {
+  const matchIds = useMemo(() => props.matches.map((item) => item.id), [props.matches]);
+  return (
+    <StaffProvider>
+      <VotingProvider tournamentId={props.tournament.id} matchIds={matchIds}>
+        <TournamentBody {...props} />
+      </VotingProvider>
     </StaffProvider>
   );
 }

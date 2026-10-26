@@ -5,7 +5,6 @@ import { EmptyState, MatchStatusBadge } from "@/components/ui";
 import { formatDate, getWinnerId, roundTitle } from "@/lib/format";
 import type { Match } from "@/types";
 import ManageLink from "./ManageLink";
-import MatchVote from "./MatchVote";
 
 interface Props {
   matches: Match[];
@@ -33,7 +32,6 @@ function BracketMatch({ match, teamNames, docs = [] }: { match: Match; teamNames
         <span className="muted">{formatDate(match.date, true)}</span>
         <MatchStatusBadge status={match.status} />
       </div>
-      <MatchVote match={match} teamNames={teamNames} label={false} />
       {docs.length > 0 ? <DocLinks docs={docs} compact /> : null}
       <ManageLink matchId={match.id} />
     </div>

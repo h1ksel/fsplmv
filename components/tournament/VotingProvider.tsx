@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getBrowserClient } from "@/lib/supabase/client";
 
 const PENDING_KEY = "fsplmv-pending-vote";
+export const OPEN_TAB_KEY = "fsplmv-open-votes-tab";
 
 interface VotingValue {
   enabled: boolean;
@@ -133,6 +134,11 @@ export default function VotingProvider({
     const sb = getBrowserClient();
     if (!sb) return;
     setError("");
+    try {
+      window.sessionStorage.setItem(OPEN_TAB_KEY, "1");
+    } catch {
+      // сховище може бути недоступним
+    }
     const { error: oauthError } = await sb.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}${window.location.pathname}` },

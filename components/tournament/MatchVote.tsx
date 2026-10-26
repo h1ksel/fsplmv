@@ -11,7 +11,7 @@ function votesWord(count: number): string {
   return "голосів";
 }
 
-export default function MatchVote({ match, teamNames, label = true }: { match: Match; teamNames: Record<string, string>; label?: boolean }) {
+export default function MatchVote({ match, teamNames, label = true, stacked = false }: { match: Match; teamNames: Record<string, string>; label?: boolean; stacked?: boolean }) {
   const { enabled, counts, mine, vote } = useVoting();
   const { homeTeamId, awayTeamId } = match;
   if (!enabled || !homeTeamId || !awayTeamId) return null;
@@ -31,7 +31,7 @@ export default function MatchVote({ match, teamNames, label = true }: { match: M
   ];
 
   return (
-    <div className="vote" role="group" aria-label="Голосування за переможця">
+    <div className={`vote${stacked ? " vote--stacked" : ""}`} role="group" aria-label="Голосування за переможця">
       {label ? <span className="vote__label">{open ? "Хто переможе?" : "Прогнози глядачів"}</span> : null}
       {sides.map((side) => {
         const percent = total > 0 ? Math.round((side.votes / total) * 100) : 0;
