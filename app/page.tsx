@@ -33,10 +33,6 @@ export default async function HomePage() {
               До турнірів <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
-          <div className="hero__logo">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark.png" alt="ФСПЛМВ" />
-          </div>
         </div>
       </section>
 
