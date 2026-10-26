@@ -1,26 +1,40 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { Settings } from "lucide-react";
 import { roundTitle } from "@/lib/format";
 import { buildRoundRobin, buildThirdPlaceMatch } from "@/lib/admin-utils";
 import { getBrowserClient } from "@/lib/supabase/client";
-import type { DocumentRow, MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
+import type { MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
 import BracketCreator from "./BracketCreator";
-import { useRole } from "./role";
-import ScoreEditor from "./ScoreEditor";
 
 interface Props {
   tournament: TournamentRow;
   teams: TeamRow[];
   matches: MatchRow[];
-  documents?: DocumentRow[];
   canManage?: boolean;
   notify: (message: string) => void;
   reload: () => Promise<void>;
 }
 
-export default function MatchesPanel({ tournament, teams, matches, documents = [], canManage = true, notify, reload }: Props) {
-  const isAdmin = useRole() === "admin";
+function ManageRow({ match, teamNames, title }: { match: MatchRow; teamNames: Record<string, string>; title?: string }) {
+  const home = match.home_team_id ? teamNames[match.home_team_id] : "Визначиться";
+  const away = match.away_team_id ? teamNames[match.away_team_id] : "Визначиться";
+  const score = match.home_score !== null && match.away_score !== null ? `${match.home_score}:${match.away_score}` : "–";
+  return (
+    <li className="manage-row">
+      <span className="manage-row__names">
+        {title ? <strong>{title}: </strong> : null}{home} — {away} <span className="muted">({score})</span>
+      </span>
+      <Link href={`/admin/match/${match.id}`} className="btn btn--secondary btn--small">
+        <Settings size={14} aria-hidden="true" /> Керувати
+      </Link>
+    </li>
+  );
+}
+
+export default function BracketPanel({ tournament, teams, matches, canManage = true, notify, reload }: Props) {
   const [error, setError] = useState("");
   const [groupRound, setGroupRound] = useState("1");
   const [groupHome, setGroupHome] = useState("");
@@ -96,66 +110,13 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
     });
   }
 
-  // Які команди можна ставити в матч плей-оф:
-  // 1 раунд: усі, крім тих, що вже стоять в інших матчах цього раунду.
-  // Далі: лише переможці завершених матчів попереднього раунду та команди, яких у попередніх раундах немає (вільний прохід).
-  function playoffPool(match: MatchRow): { pool: TeamRow[]; note?: string } {
-    const sameRound = playoff.filter((item) => item.round === match.round && item.id !== match.id && !item.is_third_place);
-    const taken = new Set(sameRound.flatMap((item) => [item.home_team_id, item.away_team_id]).filter((id): id is string => Boolean(id)));
-    const own = new Set([match.home_team_id, match.away_team_id].filter((id): id is string => Boolean(id)));
-
-    if (match.is_third_place) {
-      const semis = playoff.filter((item) => item.round === match.round - 1 && !item.is_third_place && item.status === "finished");
-      const losers = new Set<string>();
-      for (const item of semis) {
-        if (item.home_score === null || item.away_score === null || item.home_score === item.away_score) continue;
-        const loser = item.home_score > item.away_score ? item.away_team_id : item.home_team_id;
-        if (loser) losers.add(loser);
-      }
-      return {
-        pool: teams.filter((team) => losers.has(team.id) || own.has(team.id)),
-        note: "Тут доступні лише ті, хто програв у півфіналі.",
-      };
-    }
-
-    if (match.round === 1) {
-      return { pool: teams.filter((team) => !taken.has(team.id) || own.has(team.id)) };
-    }
-
-    const earlier = playoff.filter((item) => item.round < match.round && !item.is_third_place);
-    const seen = new Set(earlier.flatMap((item) => [item.home_team_id, item.away_team_id]).filter((id): id is string => Boolean(id)));
-    const winners = new Set<string>();
-    for (const item of earlier.filter((entry) => entry.round === match.round - 1 && entry.status === "finished")) {
-      if (item.home_score === null || item.away_score === null || item.home_score === item.away_score) continue;
-      const winner = item.home_score > item.away_score ? item.home_team_id : item.away_team_id;
-      if (winner) winners.add(winner);
-    }
-    return {
-      pool: teams.filter((team) => ((winners.has(team.id) || !seen.has(team.id)) && !taken.has(team.id)) || own.has(team.id)),
-      note: "Тут доступні переможці попереднього раунду та команди, які ще не грали (вільний прохід).",
-    };
-  }
-
-  // Чи вже зіграно матчі, куди потрапляють команди цього матчу (щоб попередити про скидання).
-  function downstreamPlayed(match: MatchRow): boolean {
-    if (match.stage !== "playoff" || match.is_third_place || match.round >= playoffRounds) return false;
-    const played = (item: MatchRow) => item.status !== "scheduled" || item.home_score !== null || item.away_score !== null;
-    const next = playoff.find((item) => !item.is_third_place && item.round === match.round + 1 && item.position === Math.floor(match.position / 2));
-    const third = match.round === playoffRounds - 1 ? playoff.find((item) => item.is_third_place) : undefined;
-    return Boolean((next && played(next)) || (third && played(third)));
-  }
-
   const playoffRoundsList = Array.from({ length: playoffRounds }, (_, index) => index + 1);
   const groupRoundsList = [...new Set(group.map((item) => item.round))].sort((a, b) => a - b);
 
-  const saved = async (message: string) => {
-    notify(message);
-    await reload();
-  };
-
   return (
     <section className="stack">
-      <h2>Матчі</h2>
+      <h2>Сітка і матчі</h2>
+      <p className="muted">Тут створюється й видаляється структура турніру. Рахунок, статус, час і команди кожного матчу змінюються кнопкою «Керувати» біля матчу: на сторінці турніру на сайті або в списку нижче.</p>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
 
       {canManage && hasGroups && group.length === 0 ? (
@@ -173,24 +134,12 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
       {playoffRoundsList.map((round) => (
         <div key={`p${round}`} className="stack stack--tight">
           <h3>{roundTitle(playoffRounds, round)}</h3>
-          <ul className="grid grid--matches">
+          <ul className="manage-list">
             {playoff
               .filter((item) => item.round === round)
               .sort((a, b) => a.position - b.position)
               .map((item) => (
-                <ScoreEditor
-                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}-${playoffPool(item).pool.map((team) => team.id).join(",")}`}
-                  match={item}
-                  teams={teams}
-                  teamPool={playoffPool(item).pool}
-                  poolNote={playoffPool(item).note}
-                  teamNames={teamNames}
-                  docs={documents.filter((doc) => doc.match_id === item.id)}
-                  limited={!isAdmin}
-                  warnReset={downstreamPlayed(item)}
-                  label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
-                  onSaved={saved}
-                />
+                <ManageRow key={item.id} match={item} teamNames={teamNames} title={item.is_third_place ? "Матч за 3 місце" : undefined} />
               ))}
           </ul>
         </div>
@@ -205,23 +154,12 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
       {groupRoundsList.map((round) => (
         <div key={`g${round}`} className="stack stack--tight">
           <h3>Груповий етап, тур {round}</h3>
-          <ul className="grid grid--matches">
+          <ul className="manage-list">
             {group
               .filter((item) => item.round === round)
               .sort((a, b) => a.position - b.position)
               .map((item) => (
-                <ScoreEditor
-                  key={`${item.id}-${item.status}-${item.home_score}-${item.away_score}-${item.home_team_id}-${item.away_team_id}`}
-                  match={item}
-                  teams={teams}
-                  teamNames={teamNames}
-                  docs={documents.filter((doc) => doc.match_id === item.id)}
-                  limited={!isAdmin}
-                  warnReset={downstreamPlayed(item)}
-                  label={`Тур ${round}`}
-                  canDelete={canManage}
-                  onSaved={saved}
-                />
+                <ManageRow key={item.id} match={item} teamNames={teamNames} />
               ))}
           </ul>
         </div>

@@ -4,6 +4,7 @@ import type { DocItem } from "@/lib/documents";
 import { EmptyState, MatchStatusBadge } from "@/components/ui";
 import { formatDate, getWinnerId, roundTitle } from "@/lib/format";
 import type { Match } from "@/types";
+import ManageLink from "./ManageLink";
 import MatchVote from "./MatchVote";
 
 interface Props {
@@ -34,6 +35,7 @@ function BracketMatch({ match, teamNames, docs = [] }: { match: Match; teamNames
       </div>
       <MatchVote match={match} teamNames={teamNames} label={false} />
       {docs.length > 0 ? <DocLinks docs={docs} compact /> : null}
+      <ManageLink matchId={match.id} />
     </div>
   );
 }

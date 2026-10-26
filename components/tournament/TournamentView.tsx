@@ -11,6 +11,7 @@ import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
 import PlayersTable from "./PlayersTable";
+import StaffProvider from "./StaffProvider";
 import StandingsTable from "./StandingsTable";
 import VoteBar from "./VoteBar";
 import VotingProvider from "./VotingProvider";
@@ -77,6 +78,7 @@ export default function TournamentView({ tournament, teams, matches, standings, 
   };
 
   return (
+    <StaffProvider>
     <VotingProvider tournamentId={tournament.id} matchIds={matchIds}>
     <div className="stack">
       {podiumIsComplete(podium) ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
@@ -156,5 +158,6 @@ export default function TournamentView({ tournament, teams, matches, standings, 
       </div>
     </div>
     </VotingProvider>
+    </StaffProvider>
   );
 }

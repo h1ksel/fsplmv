@@ -4,6 +4,7 @@ import DocLinks from "@/components/DocLinks";
 import type { DocItem } from "@/lib/documents";
 import { formatDate, getWinnerId } from "@/lib/format";
 import type { Match } from "@/types";
+import ManageLink from "./ManageLink";
 import MatchVote from "./MatchVote";
 
 interface Props {
@@ -43,6 +44,7 @@ export default function MatchRow({ match, teamNames, stageLabel, docs = [] }: Pr
           <DocLinks docs={docs} compact />
         </div>
       ) : null}
+      <ManageLink matchId={match.id} />
     </li>
   );
 }

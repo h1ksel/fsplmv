@@ -11,14 +11,14 @@ import { tournamentStatusLabel } from "@/lib/format";
 import type { TournamentStatus } from "@/types";
 import type { DocumentRow, MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import DocumentsEditor from "./DocumentsEditor";
-import MatchesPanel from "./MatchesPanel";
+import BracketPanel from "./BracketPanel";
 import { useRole } from "./role";
 import PhotosPanel from "./PhotosPanel";
 import PlayersPanel from "./PlayersPanel";
 import SectionTabs, { type SectionTab } from "./SectionTabs";
 
 const sectionTabs: SectionTab[] = [
-  { id: "matches", label: "Матчі" },
+  { id: "matches", label: "Сітка" },
   { id: "status", label: "Публікація" },
   { id: "teams", label: "Команди" },
   { id: "players", label: "Гравці" },
@@ -166,7 +166,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
       <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => ["matches", "teams", "players"].includes(tab.id))} />
 
       <div id="matches" className="admin-anchor">
-        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} notify={notify} reload={reload} />
+        <BracketPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
       </div>
 
       {isAdmin ? (
