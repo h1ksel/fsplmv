@@ -7,19 +7,16 @@ import { ArrowLeft } from "lucide-react";
 import { roundTitle } from "@/lib/format";
 import { downstreamPlayed, playoffPool } from "@/lib/match-pool";
 import { getBrowserClient } from "@/lib/supabase/client";
-import type { DocumentRow, MatchRow, TeamRow, TournamentRow } from "@/types/db";
-import { useRole } from "./role";
+import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import ScoreEditor from "./ScoreEditor";
 
 export default function MatchAdmin({ id }: { id: string }) {
   const router = useRouter();
-  const isAdmin = useRole() === "admin";
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const [match, setMatch] = useState<MatchRow | null>(null);
   const [tournament, setTournament] = useState<TournamentRow | null>(null);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
-  const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [message, setMessage] = useState("");
   const [backSlug, setBackSlug] = useState<string | null>(null);
 
@@ -32,18 +29,16 @@ export default function MatchAdmin({ id }: { id: string }) {
       // Матч видалено: повертаємося до турніру.
       return setState("missing");
     }
-    const [t, tm, all, docs] = await Promise.all([
+    const [t, tm, all] = await Promise.all([
       sb.from("tournaments").select("*").eq("id", row.tournament_id).maybeSingle(),
       sb.from("teams").select("*").eq("tournament_id", row.tournament_id).order("created_at"),
       sb.from("matches").select("*").eq("tournament_id", row.tournament_id).order("round").order("position"),
-      sb.from("tournament_documents").select("*").eq("match_id", id).order("sort").order("created_at"),
     ]);
     setMatch(row);
     setTournament((t.data as TournamentRow | null) ?? null);
     if (t.data) setBackSlug((t.data as TournamentRow).slug);
     setTeams((tm.data as TeamRow[]) ?? []);
     setMatches((all.data as MatchRow[]) ?? []);
-    setDocuments((docs.data as DocumentRow[]) ?? []);
     setState("ready");
   }, [id]);
 
@@ -86,8 +81,6 @@ export default function MatchAdmin({ id }: { id: string }) {
           teamPool={match.stage === "playoff" ? pool.pool : undefined}
           poolNote={pool.note}
           teamNames={teamNames}
-          docs={documents}
-          limited={!isAdmin}
           warnReset={downstreamPlayed(match, playoff)}
           label={label}
           canDelete={match.stage === "group"}

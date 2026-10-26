@@ -5,16 +5,13 @@ import { Check, Minus, Plus } from "lucide-react";
 import { matchStatusLabel } from "@/lib/format";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { MatchStatus } from "@/types";
-import type { DocumentRow, MatchRow, TeamRow } from "@/types/db";
-import DocumentsEditor from "./DocumentsEditor";
+import type { MatchRow, TeamRow } from "@/types/db";
 
 interface Props {
   match: MatchRow;
   teams: TeamRow[];
   teamPool?: TeamRow[];
   poolNote?: string;
-  docs?: DocumentRow[];
-  limited?: boolean;
   warnReset?: boolean;
   teamNames: Record<string, string>;
   label: string;
@@ -44,7 +41,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (value: 
   );
 }
 
-export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [], limited = false, warnReset = false, teamNames, label, canDelete = false, onSaved }: Props) {
+export default function ScoreEditor({ match, teams, teamPool, poolNote, warnReset = false, teamNames, label, canDelete = false, onSaved }: Props) {
   const [home, setHome] = useState(match.home_score ?? 0);
   const [away, setAway] = useState(match.away_score ?? 0);
   const [status, setStatus] = useState<MatchStatus>(match.status);
@@ -230,12 +227,6 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
           </div>
         </div>
       </details>
-      {limited ? null : (
-      <details className="match-teams">
-        <summary>Регламент і файли{docs.length > 0 ? ` (${docs.length})` : ""}</summary>
-        <DocumentsEditor tournamentId={match.tournament_id} matchId={match.id} docs={docs} onChanged={onSaved} />
-      </details>
-      )}
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
     </li>
   );
