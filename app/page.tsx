@@ -62,7 +62,12 @@ export default async function HomePage() {
             <div className="hero__podium">
               <PodiumCard podium={latestPodium} teamNames={latestTeamNames} subtitle={latest.name} href={`/tournaments/${latest.slug}`} compact />
             </div>
-          ) : null}
+          ) : (
+            <div className="hero__logo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="ФСПЛМВ" />
+            </div>
+          )}
         </div>
       </section>
 
