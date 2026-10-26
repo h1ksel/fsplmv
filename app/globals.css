@@ -530,3 +530,23 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 .tabs-scroll { scrollbar-width: none; touch-action: pan-x pan-y; }
 .tabs-scroll::-webkit-scrollbar { display: none; }
 .tabs { padding-bottom: 0; }
+
+/* Кнопки: повністю закруглені та компактніші (сайт переважно з телефонів) */
+.btn, .chip, .nav-toggle, .icon-btn, .stepper__btn, .social__link, .admin-nav__link, .header-admin-btn, .vote__btn, .snake__key, .manage-link, .nav__link { border-radius: 999px; }
+.btn { min-height: 38px; padding: 0.45rem 1rem; font-size: 0.95rem; }
+.btn--small { min-height: 34px; padding: 0.3rem 0.8rem; font-size: 0.88rem; }
+.chip { min-height: 34px; padding: 0.3rem 0.8rem; font-size: 0.88rem; }
+.nav-toggle, .icon-btn { width: 38px; height: 38px; }
+.header-admin-btn { min-height: 38px; padding: 0 var(--space-3); font-size: 0.92rem; }
+.social__link, .admin-nav__link { min-height: 38px; }
+.section-tabs__link { min-height: 36px; padding: 0.3rem 0.9rem; font-size: 0.92rem; }
+.tab { min-height: 40px; padding: var(--space-2) var(--space-3); font-size: 0.95rem; }
+.stepper__btn { width: 44px; height: 44px; }
+.stepper__value { height: 44px; width: 52px; font-size: 1.3rem; border-radius: 999px; }
+.stepper--small .stepper__btn { width: 38px; height: 38px; }
+.stepper--small .stepper__value { height: 38px; width: 44px; font-size: 1.05rem; }
+.vote__btn { min-height: 36px; }
+.field select, .field input, .field textarea, .search { min-height: 40px; }
+.field select, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { border-radius: 999px; }
+.field textarea { border-radius: var(--radius-md); }
+.field select, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { padding-inline: var(--space-4); }
