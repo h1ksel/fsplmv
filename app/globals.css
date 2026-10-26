@@ -554,3 +554,18 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 /* Розділи в адмінці: в кілька рядків, без горизонтальної прокрутки */
 .section-tabs__scroll { flex-wrap: wrap; overflow: visible; gap: 6px; padding: var(--space-2) var(--space-3); }
 .section-tabs__link { flex: 1 1 auto; justify-content: center; min-height: 34px; padding: 0.25rem 0.7rem; font-size: 0.88rem; }
+
+/* Меню адмінки: компактна сітка 2×N, «Вийти» червона */
+.admin-bar { padding-bottom: var(--space-2); }
+.admin-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.admin-nav__link { justify-content: center; min-height: 36px; padding: 0.25rem 0.7rem; font-size: 0.92rem; font: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
+.admin-nav__link--active { font-weight: 650; }
+.admin-nav__logout { background: #FBECEC; border-color: #E9C4C4; color: #A32D2D; font-weight: 600; }
+.admin-nav__logout:hover { background: #F6DADA; border-color: #D98A8A; }
+.admin-nav__logout:active { background: #EFC4C4; }
+@media (min-width: 720px) {
+  .admin-nav { display: flex; flex-wrap: wrap; width: auto; }
+  .admin-nav__link { padding: 0.3rem 1rem; }
+}
+.stack--admin { gap: var(--space-3); }
+.stack--admin > .stack--admin { gap: var(--space-4); }

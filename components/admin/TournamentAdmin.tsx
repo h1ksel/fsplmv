@@ -155,7 +155,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
   if (state === "missing" || !tournament) return <p className="muted">Турнір не знайдено.</p>;
 
   return (
-    <div className="stack stack--wide">
+    <div className="stack stack--admin">
       <div className="stack stack--tight">
         <Link href="/admin" className="text-link admin-back"><ArrowLeft size={16} aria-hidden="true" /> Усі турніри</Link>
         <h1>{tournament.name}</h1>

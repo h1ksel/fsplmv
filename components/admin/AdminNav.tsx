@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Link2, Trophy, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import type { StaffRole } from "./role";
 
 const items = [
@@ -11,7 +12,7 @@ const items = [
   { href: "/admin/staff", label: "Судді", icon: Users, adminOnly: true, match: (path: string) => path.startsWith("/admin/staff") },
 ];
 
-export default function AdminNav({ role = "admin" }: { role?: StaffRole }) {
+export default function AdminNav({ role = "admin", children }: { role?: StaffRole; children?: ReactNode }) {
   const pathname = usePathname();
   const visible = items.filter((item) => role === "admin" || !item.adminOnly);
   return (
@@ -24,6 +25,7 @@ export default function AdminNav({ role = "admin" }: { role?: StaffRole }) {
           </Link>
         );
       })}
+      {children}
     </nav>
   );
 }

@@ -102,12 +102,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="stack">
+    <div className="stack stack--admin">
       <div className="admin-bar">
-        <AdminNav role={role} />
-        <button type="button" className="btn btn--secondary btn--small" onClick={signOut}>
-          <LogOut size={16} aria-hidden="true" /> Вийти
-        </button>
+        <AdminNav role={role}>
+          <button type="button" className="admin-nav__link admin-nav__logout" onClick={signOut}>
+            <LogOut size={16} aria-hidden="true" /> Вийти
+          </button>
+        </AdminNav>
       </div>
       <OwnerProvider value={isOwner}>
         <RoleProvider value={role}>{children}</RoleProvider>
