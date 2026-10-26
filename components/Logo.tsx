@@ -12,7 +12,7 @@ function findLogo(): string | null {
 export default function Logo() {
   const src = findLogo();
   return (
-    <span className="logo" aria-hidden="true">
+    <span className={`logo${src ? " logo--image" : ""}`} aria-hidden="true">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="logo__image" />

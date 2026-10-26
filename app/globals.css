@@ -79,6 +79,10 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 .brand__name { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.04em; }
 .logo { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent); overflow: hidden; }
 .logo__image { width: 100%; height: 100%; object-fit: contain; }
+/* Логотип-картинка широкий: без рамки й квадрата, назва вже на ньому */
+.logo--image { width: auto; height: 46px; border: 0; background: transparent; overflow: visible; }
+.logo--image .logo__image { width: auto; height: 100%; }
+.logo--image + .brand__name { display: none; }
 
 .nav-toggle { display: inline-grid; place-items: center; width: 44px; height: 44px; background: transparent; color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; transition: background-color 0.15s; }
 .nav-toggle:hover { background: var(--color-accent-soft); }
