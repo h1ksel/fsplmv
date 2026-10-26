@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import MatchRow from "@/components/tournament/MatchRow";
 import TournamentCard from "@/components/tournament/TournamentCard";
 import { EmptyState, SectionHeading } from "@/components/ui";
 import PhotoGallery from "@/components/PhotoGallery";
@@ -12,9 +11,8 @@ import { repository } from "@/lib/repository";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [tournaments, recent, coverPhotos, homePhotos] = await Promise.all([
+  const [tournaments, coverPhotos, homePhotos] = await Promise.all([
     repository.getTournaments(),
-    repository.getRecentResults(4),
     repository.getCoverPhotos(),
     repository.getHomePhotos(12),
   ]);
@@ -34,7 +32,6 @@ export default async function HomePage() {
       teams: await repository.getTeams(item.id),
     })),
   );
-  const teamsById = Object.fromEntries(details.flatMap((item) => item.teams.map((team) => [team.id, team.name])));
   const tournamentById = Object.fromEntries(tournaments.map((item) => [item.id, item]));
 
   const galleryItems = homePhotos.map((photo) => ({
@@ -45,7 +42,6 @@ export default async function HomePage() {
   }));
 
   const current = details.filter((item) => item.tournament.status !== "finished");
-  const archived = details.filter((item) => item.tournament.status === "finished");
 
   return (
     <>
@@ -91,39 +87,6 @@ export default async function HomePage() {
             <PhotoGallery items={galleryItems} />
           </section>
         ) : null}
-
-        <section>
-          <SectionHeading title="Останні результати" />
-          {recent.length > 0 ? (
-            <>
-              <ul className="grid grid--matches">
-                {recent.map((item) => (
-                  <MatchRow
-                    key={item.id}
-                    match={item}
-                    teamNames={teamsById}
-                    stageLabel={tournamentById[item.tournamentId]?.name ?? ""}
-                  />
-                ))}
-              </ul>
-            </>
-          ) : (
-            <EmptyState title="Результатів поки немає" text="Підсумки матчів з’являться після перших ігор." />
-          )}
-        </section>
-
-        <section>
-          <SectionHeading title="Архів турнірів" href="/archive" linkLabel="Відкрити архів" />
-          {archived.length > 0 ? (
-            <div className="grid">
-              {archived.map(({ tournament, teams }) => (
-                <TournamentCard key={tournament.id} tournament={tournament} teamsCount={teams.length} coverUrl={covers[tournament.id]} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="Архів поки порожній" text="Завершені турніри зберігатимуться тут." />
-          )}
-        </section>
       </div>
     </>
   );
