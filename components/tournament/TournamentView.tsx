@@ -5,8 +5,6 @@ import { formatDate, formatLabel } from "@/lib/format";
 import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
 import DocLinks from "@/components/DocLinks";
 import type { DocItem } from "@/lib/documents";
-import PodiumCard from "./PodiumCard";
-import { computePodium, podiumIsComplete } from "@/lib/podium";
 import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
@@ -57,7 +55,6 @@ function TournamentBody({ tournament, teams, matches, standings, players, photos
     if (matches.length > 0) return "matches";
     return "overview";
   });
-  const podium = useMemo(() => computePodium(matches), [matches]);
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
   const tournamentDocs = useMemo(() => documents.filter((doc) => !doc.matchId), [documents]);
   // Після входу через Google повертаємося одразу на вкладку голосування.
@@ -90,7 +87,6 @@ function TournamentBody({ tournament, teams, matches, standings, players, photos
 
   return (
     <div className="stack">
-      {podiumIsComplete(podium) ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
       <div className="tabs-scroll">
         <div className="tabs" role="tablist" aria-label="Розділи турніру">
           {tabs.map((id, index) => (

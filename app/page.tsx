@@ -2,8 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import TournamentCard from "@/components/tournament/TournamentCard";
 import { EmptyState, SectionHeading } from "@/components/ui";
-import PodiumCard from "@/components/tournament/PodiumCard";
-import { computePodium } from "@/lib/podium";
 import { coverUrlMap } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
@@ -15,14 +13,6 @@ export default async function HomePage() {
     repository.getCoverPhotos(),
   ]);
   const covers = coverUrlMap(coverPhotos);
-
-  // Призери останнього (найновішого) турніру: показуються навіть якщо турнір ще не завершено.
-  const latest = tournaments[0];
-  const [latestMatches, latestTeams] = latest
-    ? await Promise.all([repository.getMatches(latest.id), repository.getTeams(latest.id)])
-    : [[], []];
-  const latestPodium = computePodium(latestMatches);
-  const latestTeamNames = Object.fromEntries(latestTeams.map((team) => [team.id, team.name]));
 
   const details = await Promise.all(
     tournaments.map(async (item) => ({
@@ -43,16 +33,10 @@ export default async function HomePage() {
               До турнірів <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
-          {latest && latestPodium ? (
-            <div className="hero__podium">
-              <PodiumCard podium={latestPodium} teamNames={latestTeamNames} subtitle={latest.name} href={`/tournaments/${latest.slug}`} compact />
-            </div>
-          ) : (
-            <div className="hero__logo">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.svg" alt="ФСПЛМВ" />
-            </div>
-          )}
+          <div className="hero__logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="ФСПЛМВ" />
+          </div>
         </div>
       </section>
 
