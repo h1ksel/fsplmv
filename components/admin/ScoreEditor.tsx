@@ -14,6 +14,8 @@ interface Props {
   teamPool?: TeamRow[];
   poolNote?: string;
   docs?: DocumentRow[];
+  limited?: boolean;
+  warnReset?: boolean;
   teamNames: Record<string, string>;
   label: string;
   canDelete?: boolean;
@@ -42,7 +44,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (value: 
   );
 }
 
-export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [], teamNames, label, canDelete = false, onSaved }: Props) {
+export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [], limited = false, warnReset = false, teamNames, label, canDelete = false, onSaved }: Props) {
   const [home, setHome] = useState(match.home_score ?? 0);
   const [away, setAway] = useState(match.away_score ?? 0);
   const [status, setStatus] = useState<MatchStatus>(match.status);
@@ -66,6 +68,13 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
   async function save(nextStatus: MatchStatus) {
     const sb = getBrowserClient();
     if (!sb) return;
+    if (warnReset) {
+      const oldWinner = match.status === "finished" && match.home_score !== null && match.away_score !== null && match.home_score !== match.away_score
+        ? (match.home_score > match.away_score ? match.home_team_id : match.away_team_id)
+        : null;
+      const newWinner = nextStatus === "finished" && home !== away ? (home > away ? match.home_team_id : match.away_team_id) : null;
+      if (oldWinner !== newWinner && !window.confirm("Наступні матчі з цими командами вже зіграні. Якщо змінити переможця, ці матчі буде скинуто, а команди в сітці оновляться. Продовжити?")) return;
+    }
     setBusy(true);
     setError("");
     const { error: rpcError } = await sb.rpc("set_match_result", {
@@ -82,10 +91,16 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
   async function saveDate() {
     const sb = getBrowserClient();
     if (!sb) return;
-    const { error: updateError } = await sb
-      .from("matches")
-      .update({ starts_at: startsAt || null })
-      .eq("id", match.id);
+    const { error: updateError } = await sb.rpc("set_match_time", {
+      p_match: match.id,
+      p_starts_at: startsAt || null, // як і раніше: час зберігається без зсуву часових поясів
+    });
+    if (updateError && /could not find|schema cache|does not exist/i.test(updateError.message)) {
+      // migration-006 ще не виконано: старий спосіб збереження часу.
+      const legacy = await sb.from("matches").update({ starts_at: startsAt || null }).eq("id", match.id);
+      if (legacy.error) setError(legacy.error.message);
+      return;
+    }
     if (updateError) setError(updateError.message);
   }
 
@@ -173,6 +188,7 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
           <p className="muted">Матч стане доступним, коли визначаться обидві команди.</p>
         </>
       )}
+      {limited ? null : (
       <details className="match-teams">
         <summary>Команди матчу</summary>
         <div className="stack stack--tight">
@@ -207,10 +223,13 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [
           </div>
         </div>
       </details>
+      )}
+      {limited ? null : (
       <details className="match-teams">
         <summary>Регламент і файли{docs.length > 0 ? ` (${docs.length})` : ""}</summary>
         <DocumentsEditor tournamentId={match.tournament_id} matchId={match.id} docs={docs} onChanged={onSaved} />
       </details>
+      )}
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
     </li>
   );

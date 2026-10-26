@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { LogOut } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import AdminNav from "./AdminNav";
+import { RoleProvider, type StaffRole } from "./role";
 
 type State = "loading" | "unconfigured" | "anon" | "denied" | "ok";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("loading");
+  const [role, setRole] = useState<StaffRole>("judge");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,8 +22,15 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const { data: sessionData } = await sb.auth.getSession();
     const user = sessionData.session?.user;
     if (!user) return setState("anon");
-    const { data } = await sb.from("organizers").select("user_id").eq("user_id", user.id).maybeSingle();
-    setState(data ? "ok" : "denied");
+    const { data } = await sb.from("organizers").select("user_id, role").eq("user_id", user.id).maybeSingle();
+    // До запуску migration-006 колонки role ще немає: тоді запит без неї.
+    if (!data) {
+      const legacy = await sb.from("organizers").select("user_id").eq("user_id", user.id).maybeSingle();
+      if (legacy.data) setRole("admin");
+      return setState(legacy.data ? "ok" : "denied");
+    }
+    setRole((data as { role?: string }).role === "judge" ? "judge" : "admin");
+    setState("ok");
   }, []);
 
   useEffect(() => {
@@ -92,12 +101,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   return (
     <div className="stack">
       <div className="admin-bar">
-        <AdminNav />
+        <AdminNav role={role} />
         <button type="button" className="btn btn--secondary btn--small" onClick={signOut}>
           <LogOut size={16} aria-hidden="true" /> Вийти
         </button>
       </div>
-      {children}
+      <RoleProvider value={role}>{children}</RoleProvider>
     </div>
   );
 }

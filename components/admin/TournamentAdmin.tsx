@@ -12,6 +12,7 @@ import type { TournamentStatus } from "@/types";
 import type { DocumentRow, MatchRow, TeamRow, TournamentRow } from "@/types/db";
 import DocumentsEditor from "./DocumentsEditor";
 import MatchesPanel from "./MatchesPanel";
+import { useRole } from "./role";
 import PhotosPanel from "./PhotosPanel";
 import PlayersPanel from "./PlayersPanel";
 import SectionTabs, { type SectionTab } from "./SectionTabs";
@@ -28,6 +29,7 @@ const sectionTabs: SectionTab[] = [
 
 export default function TournamentAdmin({ id }: { id: string }) {
   const router = useRouter();
+  const isAdmin = useRole() === "admin";
   const [tournament, setTournament] = useState<TournamentRow | null>(null);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -134,12 +136,14 @@ export default function TournamentAdmin({ id }: { id: string }) {
         {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
       </div>
 
-      <SectionTabs items={sectionTabs} />
+      <SectionTabs items={isAdmin ? sectionTabs : sectionTabs.filter((tab) => tab.id === "matches" || tab.id === "players")} />
 
       <div id="matches" className="admin-anchor">
-        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} notify={notify} reload={reload} />
+        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} canManage={isAdmin} notify={notify} reload={reload} />
       </div>
 
+      {isAdmin ? (
+      <>
       <section id="status" className="card stack form admin-anchor">
         <h2>Публікація і статус</h2>
         <div className="filter-group" role="group" aria-label="Статус турніру">
@@ -195,11 +199,15 @@ export default function TournamentAdmin({ id }: { id: string }) {
           <button type="submit" className="btn btn--secondary">Додати команди</button>
         </form>
       </section>
+      </>
+      ) : null}
 
       <div id="players" className="admin-anchor">
-        <PlayersPanel tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
+        <PlayersPanel canManage={isAdmin} tournamentId={tournament.id} initialLabel={tournament.stat_label} teams={teams} notify={notify} />
       </div>
 
+      {isAdmin ? (
+      <>
       <div id="photos" className="admin-anchor">
         <PhotosPanel tournamentId={tournament.id} notify={notify} />
       </div>
@@ -238,6 +246,8 @@ export default function TournamentAdmin({ id }: { id: string }) {
       <div className="admin-danger">
         <button type="button" className="btn btn--danger btn--small" onClick={removeTournament}>Видалити турнір</button>
       </div>
+      </>
+      ) : null}
     </div>
   );
 }

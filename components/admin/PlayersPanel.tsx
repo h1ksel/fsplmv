@@ -10,9 +10,10 @@ interface Props {
   initialLabel: string;
   teams: TeamRow[];
   notify: (message: string) => void;
+  canManage?: boolean;
 }
 
-export default function PlayersPanel({ tournamentId, initialLabel, teams, notify }: Props) {
+export default function PlayersPanel({ tournamentId, initialLabel, teams, notify, canManage = true }: Props) {
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -103,6 +104,8 @@ export default function PlayersPanel({ tournamentId, initialLabel, teams, notify
       <p className="muted">Ці гравці й показник відображаються на вкладці «Найкращі гравці» на сторінці турніру.</p>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
 
+      {canManage ? (
+      <>
       <label className="field">
         <span className="field__label">Назва показника (наприклад, Голи, Очки, Перемоги)</span>
         <input list="stat-labels" value={label} onChange={(e) => setLabel(e.target.value)} onBlur={saveLabel} />
@@ -130,6 +133,9 @@ export default function PlayersPanel({ tournamentId, initialLabel, teams, notify
         </label>
         <button type="submit" className="btn btn--secondary">Додати гравців</button>
       </form>
+
+      </>
+      ) : null}
 
       {players.length > 6 ? (
         <label className="field">
@@ -173,9 +179,11 @@ export default function PlayersPanel({ tournamentId, initialLabel, teams, notify
                 <Plus size={18} aria-hidden="true" />
               </button>
             </div>
-            <button type="button" className="icon-btn" onClick={() => removePlayer(player)} aria-label={`Видалити гравця ${player.name}`}>
-              <Trash2 size={18} aria-hidden="true" />
-            </button>
+            {canManage ? (
+              <button type="button" className="icon-btn" onClick={() => removePlayer(player)} aria-label={`Видалити гравця ${player.name}`}>
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>

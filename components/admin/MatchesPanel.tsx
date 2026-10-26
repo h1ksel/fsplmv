@@ -13,11 +13,12 @@ interface Props {
   teams: TeamRow[];
   matches: MatchRow[];
   documents?: DocumentRow[];
+  canManage?: boolean;
   notify: (message: string) => void;
   reload: () => Promise<void>;
 }
 
-export default function MatchesPanel({ tournament, teams, matches, documents = [], notify, reload }: Props) {
+export default function MatchesPanel({ tournament, teams, matches, documents = [], canManage = true, notify, reload }: Props) {
   const [error, setError] = useState("");
   const [groupRound, setGroupRound] = useState("1");
   const [groupHome, setGroupHome] = useState("");
@@ -133,6 +134,15 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
     };
   }
 
+  // Чи вже зіграно матчі, куди потрапляють команди цього матчу (щоб попередити про скидання).
+  function downstreamPlayed(match: MatchRow): boolean {
+    if (match.stage !== "playoff" || match.is_third_place || match.round >= playoffRounds) return false;
+    const played = (item: MatchRow) => item.status !== "scheduled" || item.home_score !== null || item.away_score !== null;
+    const next = playoff.find((item) => !item.is_third_place && item.round === match.round + 1 && item.position === Math.floor(match.position / 2));
+    const third = match.round === playoffRounds - 1 ? playoff.find((item) => item.is_third_place) : undefined;
+    return Boolean((next && played(next)) || (third && played(third)));
+  }
+
   const playoffRoundsList = Array.from({ length: playoffRounds }, (_, index) => index + 1);
   const groupRoundsList = [...new Set(group.map((item) => item.round))].sort((a, b) => a - b);
 
@@ -146,7 +156,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
       <h2>Матчі</h2>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
 
-      {hasGroups && group.length === 0 ? (
+      {canManage && hasGroups && group.length === 0 ? (
         <div className="card stack stack--tight">
           <h3>Груповий етап</h3>
           <p className="muted">Кожна команда зіграє з кожною. Матчі розподіляться по турах автоматично. Нижче можна додавати матчі й вручну.</p>
@@ -154,7 +164,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
         </div>
       ) : null}
 
-      {hasPlayoff && playoff.length === 0 ? (
+      {canManage && hasPlayoff && playoff.length === 0 ? (
         <BracketCreator tournamentId={tournament.id} teams={teams} create={insertMatches} fail={setError} />
       ) : null}
 
@@ -174,6 +184,8 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
                   poolNote={playoffPool(item).note}
                   teamNames={teamNames}
                   docs={documents.filter((doc) => doc.match_id === item.id)}
+                  limited={!canManage}
+                  warnReset={downstreamPlayed(item)}
                   label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
                   onSaved={saved}
                 />
@@ -182,7 +194,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
         </div>
       ))}
 
-      {playoff.length > 0 && !hasThirdPlace && playoffRounds >= 2 ? (
+      {canManage && playoff.length > 0 && !hasThirdPlace && playoffRounds >= 2 ? (
         <div>
           <button type="button" className="btn btn--secondary btn--small" onClick={addThirdPlace}>Додати матч за 3 місце</button>
         </div>
@@ -202,8 +214,10 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
                   teams={teams}
                   teamNames={teamNames}
                   docs={documents.filter((doc) => doc.match_id === item.id)}
+                  limited={!canManage}
+                  warnReset={downstreamPlayed(item)}
                   label={`Тур ${round}`}
-                  canDelete
+                  canDelete={canManage}
                   onSaved={saved}
                 />
               ))}
@@ -211,7 +225,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
         </div>
       ))}
 
-      {hasGroups && teams.length >= 2 ? (
+      {canManage && hasGroups && teams.length >= 2 ? (
         <form className="card stack stack--tight" onSubmit={addGroupMatch}>
           <h3>Додати матч групового етапу</h3>
           <div className="form__row">
@@ -244,7 +258,7 @@ export default function MatchesPanel({ tournament, teams, matches, documents = [
         </form>
       ) : null}
 
-      {playoff.length > 0 || group.length > 0 ? (
+      {canManage && (playoff.length > 0 || group.length > 0) ? (
         <div className="admin-danger">
           {playoff.length > 0 ? <button type="button" className="btn btn--danger btn--small" onClick={() => clear("playoff")}>Видалити сітку</button> : null}
           {group.length > 0 ? <button type="button" className="btn btn--danger btn--small" onClick={() => clear("group")}>Видалити матчі групи</button> : null}

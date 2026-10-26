@@ -7,12 +7,14 @@ import { Plus } from "lucide-react";
 import { TournamentStatusBadge } from "@/components/ui";
 import { formatLabel } from "@/lib/format";
 import { slugify } from "@/lib/admin-utils";
+import { useRole } from "./role";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { TournamentFormat } from "@/types";
 import type { TournamentRow } from "@/types/db";
 
 export default function AdminHome() {
   const router = useRouter();
+  const isAdmin = useRole() === "admin";
   const [items, setItems] = useState<TournamentRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -64,12 +66,14 @@ export default function AdminHome() {
     <div className="stack">
       <div className="section-heading">
         <h2>Турніри</h2>
-        <button type="button" className="btn btn--primary btn--small" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>
-          <Plus size={16} aria-hidden="true" /> Новий турнір
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn--primary btn--small" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>
+            <Plus size={16} aria-hidden="true" /> Новий турнір
+          </button>
+        ) : null}
       </div>
 
-      {creating ? (
+      {isAdmin && creating ? (
         <form className="card stack form" onSubmit={create}>
           <label className="field">
             <span className="field__label">Назва</span>
@@ -115,7 +119,7 @@ export default function AdminHome() {
       ) : null}
 
       {loaded && items.length === 0 ? (
-        <p className="muted">Турнірів ще немає. Створіть перший.</p>
+        <p className="muted">Турнірів ще немає.</p>
       ) : (
         <ul className="stack stack--tight">
           {items.map((item) => (

@@ -5,6 +5,8 @@ import { formatDate, formatLabel } from "@/lib/format";
 import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
 import DocLinks from "@/components/DocLinks";
 import type { DocItem } from "@/lib/documents";
+import PodiumCard from "./PodiumCard";
+import { computePodium } from "@/lib/podium";
 import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
@@ -39,7 +41,16 @@ function tabsFor(format: Tournament["format"]): TabId[] {
 
 export default function TournamentView({ tournament, teams, matches, standings, players, photos = [], documents = [] }: Props) {
   const tabs = tabsFor(tournament.format);
-  const [active, setActive] = useState<TabId>("overview");
+  // Головна вкладка: сітка, якщо вона є; інакше таблиця або матчі; порожній турнір починається з огляду.
+  const [active, setActive] = useState<TabId>(() => {
+    const hasPlayoff = matches.some((item) => item.stage === "playoff");
+    const hasGroup = matches.some((item) => item.stage === "group");
+    if (hasPlayoff && tabs.includes("bracket")) return "bracket";
+    if (hasGroup && tabs.includes("standings")) return "standings";
+    if (matches.length > 0) return "matches";
+    return "overview";
+  });
+  const podium = useMemo(() => computePodium(matches), [matches]);
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
   const tournamentDocs = useMemo(() => documents.filter((doc) => !doc.matchId), [documents]);
   const docsByMatch = useMemo(() => {
@@ -60,6 +71,7 @@ export default function TournamentView({ tournament, teams, matches, standings, 
 
   return (
     <div className="stack">
+      {podium ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
       <div className="tabs-scroll">
         <div className="tabs" role="tablist" aria-label="Розділи турніру">
           {tabs.map((id, index) => (
