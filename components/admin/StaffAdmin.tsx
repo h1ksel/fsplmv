@@ -19,6 +19,7 @@ export default function StaffAdmin() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selfId, setSelfId] = useState("");
 
   const load = useCallback(async () => {
     const sb = getBrowserClient();
@@ -33,6 +34,10 @@ export default function StaffAdmin() {
     }
     setStaff((data as StaffRow[]) ?? []);
     setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    void getBrowserClient()?.auth.getSession().then(({ data }) => setSelfId(data.session?.user.id ?? ""));
   }, []);
 
   useEffect(() => {
@@ -56,8 +61,28 @@ export default function StaffAdmin() {
     await load();
   }
 
+  async function changeRole(row: StaffRow, role: "admin" | "judge") {
+    const text = role === "admin"
+      ? `Зробити ${row.email} адміністратором? Він отримає повний доступ до сайту.`
+      : `Зробити ${row.email} суддею? Він втратить доступ до всього, крім рахунків матчів.`;
+    if (!window.confirm(text)) return;
+    const sb = getBrowserClient();
+    if (!sb) return;
+    const { error: rpcError } = await sb.rpc("set_staff_role", { p_user: row.user_id, p_role: role });
+    if (rpcError) {
+      return setError(
+        /could not find|schema cache|does not exist/i.test(rpcError.message)
+          ? "Зміна ролей ще не підключена. Виконайте файл migration-007.sql у SQL Editor Supabase."
+          : rpcError.message,
+      );
+    }
+    setError("");
+    setMessage(role === "admin" ? "Тепер це адміністратор" : "Тепер це суддя");
+    await load();
+  }
+
   async function remove(row: StaffRow) {
-    if (!window.confirm(`Прибрати доступ судді ${row.email}?`)) return;
+    if (!window.confirm(`Прибрати доступ для ${row.email}? Обліковий запис залишиться в Supabase, але до панелі він не зможе увійти.`)) return;
     const sb = getBrowserClient();
     if (!sb) return;
     const { error: rpcError } = await sb.rpc("remove_judge", { p_user: row.user_id });
@@ -72,7 +97,7 @@ export default function StaffAdmin() {
       <div className="stack stack--tight">
         <h1>Судді</h1>
         <p className="muted">
-          Суддя може вводити рахунок матчів, статус, час і показники гравців. Створювати й видаляти турніри, команди, сітку, фото та файли він не може.
+          Суддя бачить усі турніри (і чернетки). Може: вводити й виправляти рахунок і статус матчів, змінювати час матчу, змінювати показники гравців кнопками «+» і «−». Не може: створювати, змінювати й видаляти турніри, команди, сітку, матчі, гравців, фото, файли та посилання сайту, а також керувати доступом.
         </p>
         {message ? <p className="notice" role="status">{message}</p> : null}
         {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
@@ -99,11 +124,18 @@ export default function StaffAdmin() {
             <span className="admin-item__title">{row.email}</span>
             <span className="tournament-card__badges">
               <span className="badge">{row.role === "admin" ? "Адміністратор" : "Суддя"}</span>
-              {row.role === "judge" ? (
-                <button type="button" className="icon-btn" onClick={() => void remove(row)} aria-label={`Прибрати суддю ${row.email}`}>
-                  <Trash2 size={18} aria-hidden="true" />
-                </button>
-              ) : null}
+              {row.user_id === selfId ? (
+                <span className="muted">це ви</span>
+              ) : (
+                <>
+                  <button type="button" className="btn btn--secondary btn--small" onClick={() => void changeRole(row, row.role === "admin" ? "judge" : "admin")}>
+                    {row.role === "admin" ? "Зробити суддею" : "Зробити адміністратором"}
+                  </button>
+                  <button type="button" className="icon-btn" onClick={() => void remove(row)} aria-label={`Прибрати доступ: ${row.email}`}>
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                </>
+              )}
             </span>
           </li>
         ))}
