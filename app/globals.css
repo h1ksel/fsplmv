@@ -550,3 +550,7 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
 .field select, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { border-radius: 999px; }
 .field textarea { border-radius: var(--radius-md); }
 .field select, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { padding-inline: var(--space-4); }
+
+/* Розділи в адмінці: в кілька рядків, без горизонтальної прокрутки */
+.section-tabs__scroll { flex-wrap: wrap; overflow: visible; gap: 6px; padding: var(--space-2) var(--space-3); }
+.section-tabs__link { flex: 1 1 auto; justify-content: center; min-height: 34px; padding: 0.25rem 0.7rem; font-size: 0.88rem; }
