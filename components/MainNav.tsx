@@ -52,7 +52,7 @@ export default function MainNav() {
       >
         {open ? <X size={22} /> : <Menu size={22} />}
       </button>
-      <nav id="main-nav" className={`nav${open ? " nav--open" : ""}`} aria-label="Основна навігація">
+      <nav id="main-nav" className={`nav${open ? " nav--open" : ""}`} aria-label="Основна навігація" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
         <ul className="nav__list">
           {links.map((link) => {
             const active = isActive(pathname, link.href);
