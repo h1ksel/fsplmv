@@ -4,6 +4,8 @@ import MatchRow from "@/components/tournament/MatchRow";
 import TournamentCard from "@/components/tournament/TournamentCard";
 import { EmptyState, SectionHeading } from "@/components/ui";
 import PhotoGallery from "@/components/PhotoGallery";
+import PodiumCard from "@/components/tournament/PodiumCard";
+import { computePodium } from "@/lib/podium";
 import { coverUrlMap, photoUrl } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
@@ -17,6 +19,14 @@ export default async function HomePage() {
     repository.getHomePhotos(12),
   ]);
   const covers = coverUrlMap(coverPhotos);
+
+  // Призери останнього (найновішого) турніру: показуються навіть якщо турнір ще не завершено.
+  const latest = tournaments[0];
+  const [latestMatches, latestTeams] = latest
+    ? await Promise.all([repository.getMatches(latest.id), repository.getTeams(latest.id)])
+    : [[], []];
+  const latestPodium = computePodium(latestMatches);
+  const latestTeamNames = Object.fromEntries(latestTeams.map((team) => [team.id, team.name]));
 
   const details = await Promise.all(
     tournaments.map(async (item) => ({
@@ -41,11 +51,18 @@ export default async function HomePage() {
     <>
       <section className="hero">
         <div className="container hero__inner">
-          <h1>Шкільні турніри</h1>
-          <p className="hero__text">Розклад, турнірні сітки та результати змагань в одному місці</p>
-          <Link href="/tournaments" className="btn btn--primary">
-            До турнірів <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          <div className="hero__main">
+            <h1>Шкільні турніри</h1>
+            <p className="hero__text">Розклад, турнірні сітки та результати змагань в одному місці</p>
+            <Link href="/tournaments" className="btn btn--primary">
+              До турнірів <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+          {latest && latestPodium ? (
+            <div className="hero__podium">
+              <PodiumCard podium={latestPodium} teamNames={latestTeamNames} subtitle={latest.name} href={`/tournaments/${latest.slug}`} compact />
+            </div>
+          ) : null}
         </div>
       </section>
 

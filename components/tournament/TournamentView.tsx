@@ -6,7 +6,7 @@ import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
 import DocLinks from "@/components/DocLinks";
 import type { DocItem } from "@/lib/documents";
 import PodiumCard from "./PodiumCard";
-import { computePodium } from "@/lib/podium";
+import { computePodium, podiumIsComplete } from "@/lib/podium";
 import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
@@ -71,7 +71,7 @@ export default function TournamentView({ tournament, teams, matches, standings, 
 
   return (
     <div className="stack">
-      {podium ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
+      {podiumIsComplete(podium) ? <PodiumCard podium={podium} teamNames={teamNames} /> : null}
       <div className="tabs-scroll">
         <div className="tabs" role="tablist" aria-label="Розділи турніру">
           {tabs.map((id, index) => (
