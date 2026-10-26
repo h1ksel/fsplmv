@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { formatDate, formatLabel } from "@/lib/format";
 import type { Match, Player, StandingRow, Team, Tournament } from "@/types";
+import DocLinks from "@/components/DocLinks";
+import type { DocItem } from "@/lib/documents";
 import PhotoGallery, { type GalleryItem } from "@/components/PhotoGallery";
 import BracketView from "./BracketView";
 import MatchesList from "./MatchesList";
@@ -18,6 +20,7 @@ interface Props {
   standings: StandingRow[];
   players: Player[];
   photos?: GalleryItem[];
+  documents?: DocItem[];
 }
 
 const tabLabels: Record<TabId, string> = {
@@ -34,10 +37,16 @@ function tabsFor(format: Tournament["format"]): TabId[] {
   return ["overview", "bracket", "matches", "standings", "players"];
 }
 
-export default function TournamentView({ tournament, teams, matches, standings, players, photos = [] }: Props) {
+export default function TournamentView({ tournament, teams, matches, standings, players, photos = [], documents = [] }: Props) {
   const tabs = tabsFor(tournament.format);
   const [active, setActive] = useState<TabId>("overview");
   const teamNames = useMemo(() => Object.fromEntries(teams.map((team) => [team.id, team.name])), [teams]);
+  const tournamentDocs = useMemo(() => documents.filter((doc) => !doc.matchId), [documents]);
+  const docsByMatch = useMemo(() => {
+    const map: Record<string, DocItem[]> = {};
+    for (const doc of documents) if (doc.matchId) (map[doc.matchId] ??= []).push(doc);
+    return map;
+  }, [documents]);
   const finished = matches.filter((item) => item.status === "finished").length;
 
   const onKeyDown = (event: React.KeyboardEvent, index: number) => {
@@ -91,6 +100,12 @@ export default function TournamentView({ tournament, teams, matches, standings, 
                 <div><dt>Зіграно матчів</dt><dd>{matches.length > 0 ? `${finished} з ${matches.length}` : "Матчів немає"}</dd></div>
               </dl>
             </section>
+            {tournamentDocs.length > 0 ? (
+              <section className="card stack stack--tight overview__wide">
+                <h2 className="h3">Регламент і документи</h2>
+                <DocLinks docs={tournamentDocs} />
+              </section>
+            ) : null}
             {photos.length > 0 ? (
               <section className="card stack stack--tight overview__wide">
                 <h2 className="h3">Фото</h2>
@@ -109,8 +124,8 @@ export default function TournamentView({ tournament, teams, matches, standings, 
             ) : null}
           </div>
         ) : null}
-        {active === "bracket" ? <BracketView matches={matches} teamNames={teamNames} /> : null}
-        {active === "matches" ? <MatchesList matches={matches} teamNames={teamNames} /> : null}
+        {active === "bracket" ? <BracketView matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
+        {active === "matches" ? <MatchesList matches={matches} teamNames={teamNames} docsByMatch={docsByMatch} /> : null}
         {active === "standings" ? (
           <StandingsTable rows={standings} teamNames={teamNames} rules={tournament.rules} />
         ) : null}

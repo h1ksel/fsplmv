@@ -1,4 +1,6 @@
 import { GitBranch } from "lucide-react";
+import DocLinks from "@/components/DocLinks";
+import type { DocItem } from "@/lib/documents";
 import { EmptyState, MatchStatusBadge } from "@/components/ui";
 import { formatDate, getWinnerId, roundTitle } from "@/lib/format";
 import type { Match } from "@/types";
@@ -6,9 +8,10 @@ import type { Match } from "@/types";
 interface Props {
   matches: Match[];
   teamNames: Record<string, string>;
+  docsByMatch?: Record<string, DocItem[]>;
 }
 
-function BracketMatch({ match, teamNames }: { match: Match; teamNames: Record<string, string> }) {
+function BracketMatch({ match, teamNames, docs = [] }: { match: Match; teamNames: Record<string, string>; docs?: DocItem[] }) {
   const winner = getWinnerId(match);
   const rows = [
     { id: match.homeTeamId, score: match.homeScore },
@@ -28,6 +31,7 @@ function BracketMatch({ match, teamNames }: { match: Match; teamNames: Record<st
         <span className="muted">{formatDate(match.date, true)}</span>
         <MatchStatusBadge status={match.status} />
       </div>
+      {docs.length > 0 ? <DocLinks docs={docs} compact /> : null}
     </div>
   );
 }
@@ -45,7 +49,7 @@ function ByeCard({ teamId, teamNames }: { teamId: string | null; teamNames: Reco
   );
 }
 
-export default function BracketView({ matches, teamNames }: Props) {
+export default function BracketView({ matches, teamNames, docsByMatch = {} }: Props) {
   const playoff = matches.filter((item) => item.stage === "playoff");
 
   if (playoff.length === 0) {
@@ -98,7 +102,7 @@ export default function BracketView({ matches, teamNames }: Props) {
                 ].filter(Boolean).join(" ");
                 return (
                   <div key={item.key} className={classes}>
-                    {item.match ? <BracketMatch match={item.match} teamNames={teamNames} /> : <ByeCard teamId={item.byeTeam} teamNames={teamNames} />}
+                    {item.match ? <BracketMatch match={item.match} teamNames={teamNames} docs={docsByMatch[item.match.id]} /> : <ByeCard teamId={item.byeTeam} teamNames={teamNames} />}
                   </div>
                 );
               })}
@@ -110,7 +114,7 @@ export default function BracketView({ matches, teamNames }: Props) {
     {thirdPlace ? (
       <section className="bracket-third" aria-label="Матч за 3 місце">
         <h3 className="bracket-round__title">Матч за 3 місце</h3>
-        <BracketMatch match={thirdPlace} teamNames={teamNames} />
+        <BracketMatch match={thirdPlace} teamNames={teamNames} docs={docsByMatch[thirdPlace.id]} />
       </section>
     ) : null}
     </div>

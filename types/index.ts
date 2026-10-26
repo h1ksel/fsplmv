@@ -92,6 +92,15 @@ export interface Photo {
   sort: number;
 }
 
+export interface TournamentDoc {
+  id: string;
+  tournamentId: string;
+  matchId: string | null;
+  title: string;
+  filePath: string | null;
+  linkUrl: string | null;
+}
+
 export interface TournamentRepository {
   getTournaments(): Promise<Tournament[]>;
   getTournament(slug: string): Promise<Tournament | null>;
@@ -104,4 +113,5 @@ export interface TournamentRepository {
   getPhotos(tournamentId: string): Promise<Photo[]>;
   getCoverPhotos(): Promise<Photo[]>;
   getHomePhotos(limit: number): Promise<Photo[]>;
+  getDocuments(tournamentId: string): Promise<TournamentDoc[]>;
 }

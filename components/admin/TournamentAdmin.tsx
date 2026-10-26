@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
+import { DOC_BUCKET } from "@/lib/documents";
 import { PHOTO_BUCKET } from "@/lib/photos";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { tournamentStatusLabel } from "@/lib/format";
 import type { TournamentStatus } from "@/types";
-import type { MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import type { DocumentRow, MatchRow, TeamRow, TournamentRow } from "@/types/db";
+import DocumentsEditor from "./DocumentsEditor";
 import MatchesPanel from "./MatchesPanel";
 import PhotosPanel from "./PhotosPanel";
 import PlayersPanel from "./PlayersPanel";
@@ -20,6 +22,7 @@ const sectionTabs: SectionTab[] = [
   { id: "teams", label: "Команди" },
   { id: "players", label: "Гравці" },
   { id: "photos", label: "Фото" },
+  { id: "docs", label: "Регламент" },
   { id: "about", label: "Про турнір" },
 ];
 
@@ -28,6 +31,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
   const [tournament, setTournament] = useState<TournamentRow | null>(null);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
+  const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -39,10 +43,11 @@ export default function TournamentAdmin({ id }: { id: string }) {
   const reload = useCallback(async () => {
     const sb = getBrowserClient();
     if (!sb) return;
-    const [t, tm, m] = await Promise.all([
+    const [t, tm, m, d] = await Promise.all([
       sb.from("tournaments").select("*").eq("id", id).maybeSingle(),
       sb.from("teams").select("*").eq("tournament_id", id).order("created_at"),
       sb.from("matches").select("*").eq("tournament_id", id).order("round").order("position"),
+      sb.from("tournament_documents").select("*").eq("tournament_id", id).order("sort").order("created_at"),
     ]);
     if (!t.data) return setState("missing");
     const row = t.data as TournamentRow;
@@ -52,6 +57,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
     setDescription((current) => current || row.description);
     setTeams((tm.data as TeamRow[]) ?? []);
     setMatches((m.data as MatchRow[]) ?? []);
+    setDocuments((d.data as DocumentRow[]) ?? []);
     setState("ready");
   }, [id]);
 
@@ -108,6 +114,9 @@ export default function TournamentAdmin({ id }: { id: string }) {
     const photoRows = await sb.from("tournament_photos").select("path").eq("tournament_id", id);
     const paths = ((photoRows.data as { path: string }[] | null) ?? []).map((row) => row.path);
     if (paths.length > 0) await sb.storage.from(PHOTO_BUCKET).remove(paths);
+    const docRows = await sb.from("tournament_documents").select("file_path").eq("tournament_id", id);
+    const docPaths = ((docRows.data as { file_path: string | null }[] | null) ?? []).map((row) => row.file_path).filter((path): path is string => Boolean(path));
+    if (docPaths.length > 0) await sb.storage.from(DOC_BUCKET).remove(docPaths);
     const { error: deleteError } = await sb.from("tournaments").delete().eq("id", id);
     if (deleteError) return setError(deleteError.message);
     router.push("/admin");
@@ -128,7 +137,7 @@ export default function TournamentAdmin({ id }: { id: string }) {
       <SectionTabs items={sectionTabs} />
 
       <div id="matches" className="admin-anchor">
-        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} notify={notify} reload={reload} />
+        <MatchesPanel key={`${teams.length}-${matches.length}`} tournament={tournament} teams={teams} matches={matches} documents={documents} notify={notify} reload={reload} />
       </div>
 
       <section id="status" className="card stack form admin-anchor">
@@ -194,6 +203,20 @@ export default function TournamentAdmin({ id }: { id: string }) {
       <div id="photos" className="admin-anchor">
         <PhotosPanel tournamentId={tournament.id} notify={notify} />
       </div>
+
+      <section id="docs" className="card stack form admin-anchor">
+        <h2>Регламент турніру</h2>
+        <p className="muted">Файл або посилання, яке бачать усі на сторінці турніру в розділі «Огляд». Окремий документ для конкретного матчу додається в картці цього матчу.</p>
+        <DocumentsEditor
+          tournamentId={tournament.id}
+          matchId={null}
+          docs={documents.filter((doc) => !doc.match_id)}
+          onChanged={async (text) => {
+            notify(text);
+            await reload();
+          }}
+        />
+      </section>
 
       <form id="about" className="card stack form admin-anchor" onSubmit={saveInfo}>
         <h2>Про турнір</h2>

@@ -5,6 +5,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import TournamentView from "@/components/tournament/TournamentView";
 import { Breadcrumbs, TournamentStatusBadge } from "@/components/ui";
 import { formatDate } from "@/lib/format";
+import { toDocItems } from "@/lib/documents";
 import { photoUrl } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
@@ -25,12 +26,13 @@ export default async function TournamentPage({ params }: Props) {
   const tournament = await repository.getTournament(slug);
   if (!tournament) notFound();
 
-  const [teams, matches, standings, players, photos] = await Promise.all([
+  const [teams, matches, standings, players, photos, documents] = await Promise.all([
     repository.getTeams(tournament.id),
     repository.getMatches(tournament.id),
     repository.getStandings(tournament.id),
     repository.getPlayers(tournament.id),
     repository.getPhotos(tournament.id),
+    repository.getDocuments(tournament.id),
   ]);
   const cover = photos.find((photo) => photo.isCover) ?? null;
   const gallery = photos.map((photo) => ({ id: photo.id, url: photoUrl(photo.path), caption: photo.caption }));
@@ -61,7 +63,7 @@ export default async function TournamentPage({ params }: Props) {
         </ul>
       </header>
       {tournament.status === "live" ? <AutoRefresh /> : null}
-      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} players={players} photos={gallery} />
+      <TournamentView tournament={tournament} teams={teams} matches={matches} standings={standings} players={players} photos={gallery} documents={toDocItems(documents)} />
     </div>
   );
 }

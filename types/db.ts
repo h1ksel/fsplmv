@@ -57,6 +57,17 @@ export interface PhotoRow {
   created_at: string;
 }
 
+export interface DocumentRow {
+  id: string;
+  tournament_id: string;
+  match_id: string | null;
+  title: string;
+  file_path: string | null;
+  link_url: string | null;
+  sort: number;
+  created_at: string;
+}
+
 export interface PlayerRow {
   id: string;
   tournament_id: string;

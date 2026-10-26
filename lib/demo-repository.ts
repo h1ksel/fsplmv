@@ -23,6 +23,9 @@ export const localRepository: TournamentRepository = {
   async getSiteLinks() {
     return [];
   },
+  async getDocuments() {
+    return [];
+  },
   async getPhotos() {
     return [];
   },

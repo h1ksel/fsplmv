@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { EmptyState, FilterGroup } from "@/components/ui";
 import { roundTitle } from "@/lib/format";
+import type { DocItem } from "@/lib/documents";
 import type { Match, MatchStatus } from "@/types";
 import MatchRow from "./MatchRow";
 
@@ -15,7 +16,7 @@ const options: { value: Filter; label: string }[] = [
   { value: "finished", label: "Завершені" },
 ];
 
-export default function MatchesList({ matches, teamNames }: { matches: Match[]; teamNames: Record<string, string> }) {
+export default function MatchesList({ matches, teamNames, docsByMatch = {} }: { matches: Match[]; teamNames: Record<string, string>; docsByMatch?: Record<string, DocItem[]> }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const playoffRounds = useMemo(
@@ -50,6 +51,7 @@ export default function MatchesList({ matches, teamNames }: { matches: Match[]; 
               key={item.id}
               match={item}
               teamNames={teamNames}
+              docs={docsByMatch[item.id]}
               stageLabel={
                 item.stage === "group"
                   ? `Груповий етап, тур ${item.round}`

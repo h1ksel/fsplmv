@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { roundTitle } from "@/lib/format";
 import { buildRoundRobin, buildThirdPlaceMatch } from "@/lib/admin-utils";
 import { getBrowserClient } from "@/lib/supabase/client";
-import type { MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
+import type { DocumentRow, MatchRow, NewMatch, TeamRow, TournamentRow } from "@/types/db";
 import BracketCreator from "./BracketCreator";
 import ScoreEditor from "./ScoreEditor";
 
@@ -12,11 +12,12 @@ interface Props {
   tournament: TournamentRow;
   teams: TeamRow[];
   matches: MatchRow[];
+  documents?: DocumentRow[];
   notify: (message: string) => void;
   reload: () => Promise<void>;
 }
 
-export default function MatchesPanel({ tournament, teams, matches, notify, reload }: Props) {
+export default function MatchesPanel({ tournament, teams, matches, documents = [], notify, reload }: Props) {
   const [error, setError] = useState("");
   const [groupRound, setGroupRound] = useState("1");
   const [groupHome, setGroupHome] = useState("");
@@ -172,6 +173,7 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
                   teamPool={playoffPool(item).pool}
                   poolNote={playoffPool(item).note}
                   teamNames={teamNames}
+                  docs={documents.filter((doc) => doc.match_id === item.id)}
                   label={item.is_third_place ? "Матч за 3 місце" : roundTitle(playoffRounds, round)}
                   onSaved={saved}
                 />
@@ -199,6 +201,7 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
                   match={item}
                   teams={teams}
                   teamNames={teamNames}
+                  docs={documents.filter((doc) => doc.match_id === item.id)}
                   label={`Тур ${round}`}
                   canDelete
                   onSaved={saved}
@@ -219,7 +222,7 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
           </div>
           <div className="form__row">
             <label className="field">
-              <span className="field__label">Господарі</span>
+              <span className="field__label">Команда 1</span>
               <select value={groupHome} onChange={(e) => setGroupHome(e.target.value)}>
                 <option value="">Виберіть команду</option>
                 {teams.map((team) => (
@@ -228,7 +231,7 @@ export default function MatchesPanel({ tournament, teams, matches, notify, reloa
               </select>
             </label>
             <label className="field">
-              <span className="field__label">Гості</span>
+              <span className="field__label">Команда 2</span>
               <select value={groupAway} onChange={(e) => setGroupAway(e.target.value)}>
                 <option value="">Виберіть команду</option>
                 {teams.map((team) => (

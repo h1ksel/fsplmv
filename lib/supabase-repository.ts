@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { computeStandings } from "@/lib/standings";
-import { toMatch, toPhoto, toPlayer, toSiteLink, toTeam, toTournament } from "@/lib/mappers";
+import { toDocument, toMatch, toPhoto, toPlayer, toSiteLink, toTeam, toTournament } from "@/lib/mappers";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/client";
 import type { TournamentRepository } from "@/types";
-import type { MatchRow, PhotoRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
+import type { DocumentRow, MatchRow, PhotoRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
 
 function db() {
   return createClient(supabaseUrl as string, supabaseKey as string, {
@@ -77,6 +77,21 @@ export const supabaseRepository: TournamentRepository = {
   },
   getPhotos(tournamentId) {
     return loadPhotos((q) => q.select("*").eq("tournament_id", tournamentId).order("sort").order("created_at"));
+  },
+  async getDocuments(tournamentId) {
+    // Якщо таблицю ще не створено (migration-005), сайт працює без документів.
+    try {
+      const { data, error } = await db()
+        .from("tournament_documents")
+        .select("*")
+        .eq("tournament_id", tournamentId)
+        .order("sort")
+        .order("created_at");
+      if (error || !Array.isArray(data)) return [];
+      return (data as DocumentRow[]).map(toDocument);
+    } catch {
+      return [];
+    }
   },
   getCoverPhotos() {
     return loadPhotos((q) => q.select("*").eq("is_cover", true));

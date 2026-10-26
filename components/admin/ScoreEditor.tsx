@@ -5,13 +5,15 @@ import { Check, Minus, Plus } from "lucide-react";
 import { matchStatusLabel } from "@/lib/format";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { MatchStatus } from "@/types";
-import type { MatchRow, TeamRow } from "@/types/db";
+import type { DocumentRow, MatchRow, TeamRow } from "@/types/db";
+import DocumentsEditor from "./DocumentsEditor";
 
 interface Props {
   match: MatchRow;
   teams: TeamRow[];
   teamPool?: TeamRow[];
   poolNote?: string;
+  docs?: DocumentRow[];
   teamNames: Record<string, string>;
   label: string;
   canDelete?: boolean;
@@ -40,7 +42,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (value: 
   );
 }
 
-export default function ScoreEditor({ match, teams, teamPool, poolNote, teamNames, label, canDelete = false, onSaved }: Props) {
+export default function ScoreEditor({ match, teams, teamPool, poolNote, docs = [], teamNames, label, canDelete = false, onSaved }: Props) {
   const [home, setHome] = useState(match.home_score ?? 0);
   const [away, setAway] = useState(match.away_score ?? 0);
   const [status, setStatus] = useState<MatchStatus>(match.status);
@@ -175,7 +177,7 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, teamName
         <summary>Команди матчу</summary>
         <div className="stack stack--tight">
           <label className="field">
-            <span className="field__label">Господарі</span>
+            <span className="field__label">Команда 1</span>
             <select value={homeTeam} onChange={(e) => setHomeTeam(e.target.value)}>
               <option value="">Визначиться</option>
               {homeOptions.map((team) => (
@@ -184,7 +186,7 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, teamName
             </select>
           </label>
           <label className="field">
-            <span className="field__label">Гості</span>
+            <span className="field__label">Команда 2</span>
             <select value={awayTeam} onChange={(e) => setAwayTeam(e.target.value)}>
               <option value="">Визначиться</option>
               {awayOptions.map((team) => (
@@ -204,6 +206,10 @@ export default function ScoreEditor({ match, teams, teamPool, poolNote, teamName
             ) : null}
           </div>
         </div>
+      </details>
+      <details className="match-teams">
+        <summary>Регламент і файли{docs.length > 0 ? ` (${docs.length})` : ""}</summary>
+        <DocumentsEditor tournamentId={match.tournament_id} matchId={match.id} docs={docs} onChanged={onSaved} />
       </details>
       {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
     </li>

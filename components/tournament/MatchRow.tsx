@@ -1,5 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { MatchStatusBadge } from "@/components/ui";
+import DocLinks from "@/components/DocLinks";
+import type { DocItem } from "@/lib/documents";
 import { formatDate, getWinnerId } from "@/lib/format";
 import type { Match } from "@/types";
 
@@ -7,9 +9,10 @@ interface Props {
   match: Match;
   teamNames: Record<string, string>;
   stageLabel: string;
+  docs?: DocItem[];
 }
 
-export default function MatchRow({ match, teamNames, stageLabel }: Props) {
+export default function MatchRow({ match, teamNames, stageLabel, docs = [] }: Props) {
   const winner = getWinnerId(match);
   const rows = [
     { id: match.homeTeamId, score: match.homeScore },
@@ -33,6 +36,11 @@ export default function MatchRow({ match, teamNames, stageLabel }: Props) {
       <p className="muted match-row__date">
         <CalendarDays size={14} aria-hidden="true" /> {formatDate(match.date, true)}
       </p>
+      {docs.length > 0 ? (
+        <div className="match-docs">
+          <DocLinks docs={docs} compact />
+        </div>
+      ) : null}
     </li>
   );
 }

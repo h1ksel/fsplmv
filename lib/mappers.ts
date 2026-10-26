@@ -1,5 +1,5 @@
-import type { Match, Photo, Player, SiteLink, Team, Tournament } from "@/types";
-import type { MatchRow, PhotoRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
+import type { Match, Photo, TournamentDoc, Player, SiteLink, Team, Tournament } from "@/types";
+import type { DocumentRow, MatchRow, PhotoRow, PlayerRow, SiteLinkRow, TeamRow, TournamentRow } from "@/types/db";
 
 export function toTournament(row: TournamentRow): Tournament {
   return {
@@ -56,5 +56,16 @@ export function toPhoto(row: PhotoRow): Photo {
     isCover: row.is_cover,
     showOnHome: row.show_on_home,
     sort: row.sort,
+  };
+}
+
+export function toDocument(row: DocumentRow): TournamentDoc {
+  return {
+    id: row.id,
+    tournamentId: row.tournament_id,
+    matchId: row.match_id,
+    title: row.title,
+    filePath: row.file_path,
+    linkUrl: row.link_url,
   };
 }
