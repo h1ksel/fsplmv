@@ -5,6 +5,7 @@ import { EmptyState, MatchStatusBadge } from "@/components/ui";
 import { formatDate, getWinnerId, roundTitle } from "@/lib/format";
 import type { Match } from "@/types";
 import ManageLink from "./ManageLink";
+import BracketFit from "./BracketFit";
 
 interface Props {
   matches: Match[];
@@ -87,7 +88,7 @@ export default function BracketView({ matches, teamNames, docsByMatch = {} }: Pr
 
   return (
     <div className="stack stack--tight">
-    <div className="bracket-scroll" tabIndex={0} role="region" aria-label="Турнірна сітка, прокручується по горизонталі">
+    <BracketFit>
       <div className="bracket">
         {rounds.map((roundMatches, roundIndex) => (
           <section key={roundIndex} className="bracket-round" aria-label={roundTitle(totalRounds, roundIndex + 1)}>
@@ -112,7 +113,7 @@ export default function BracketView({ matches, teamNames, docsByMatch = {} }: Pr
           </section>
         ))}
       </div>
-    </div>
+    </BracketFit>
     {thirdPlace ? (
       <section className="bracket-third" aria-label="Матч за 3 місце">
         <h3 className="bracket-round__title">Матч за 3 місце</h3>
