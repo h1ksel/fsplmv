@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, LogOut } from "lucide-react";
 import { MatchStatusBadge } from "@/components/ui";
 import { formatDate, roundTitle } from "@/lib/format";
 import type { Match } from "@/types";
@@ -10,7 +10,7 @@ import VoteBar from "./VoteBar";
 import { useVoting } from "./VotingProvider";
 
 export default function VotingPanel({ matches, teamNames }: { matches: Match[]; teamNames: Record<string, string> }) {
-  const { counts } = useVoting();
+  const { counts, enabled, loggedIn, email, signOut } = useVoting();
 
   const playoffRounds = useMemo(
     () => Math.max(0, ...matches.filter((item) => item.stage === "playoff").map((item) => item.round)),
@@ -59,6 +59,14 @@ export default function VotingPanel({ matches, teamNames }: { matches: Match[]; 
           <h2 className="h3">Підсумки голосування</h2>
           <ul className="grid grid--matches">{closed.map(card)}</ul>
         </section>
+      ) : null}
+      {enabled && loggedIn ? (
+        <div className="vote-signout">
+          <p className="muted">Ви увійшли як {email}</p>
+          <button type="button" className="btn btn--secondary btn--small" onClick={() => void signOut()}>
+            <LogOut size={16} aria-hidden="true" /> Вийти
+          </button>
+        </div>
       ) : null}
     </div>
   );
