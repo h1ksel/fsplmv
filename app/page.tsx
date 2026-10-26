@@ -35,7 +35,7 @@ export default async function HomePage() {
           </div>
           <div className="hero__logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="ФСПЛМВ" />
+            <img src="/logo-mark.png" alt="ФСПЛМВ" />
           </div>
         </div>
       </section>

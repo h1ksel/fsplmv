@@ -25,7 +25,8 @@ export default async function SiteFooter() {
           <div className="site-footer__about">
             <p className="site-footer__brand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.svg" alt="ФСПЛМВ" className="site-footer__logo" />
+              <img src="/logo-mark.png" alt="" className="site-footer__logo" />
+              <span>ФСПЛМВ</span>
             </p>
             <p className="muted">Розклад, турнірні сітки та результати шкільних змагань</p>
           </div>
