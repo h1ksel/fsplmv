@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Розклад, турнірні сітки та результати шкільних змагань в одному місці.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 20;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

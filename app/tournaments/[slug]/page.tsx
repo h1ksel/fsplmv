@@ -19,7 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: tournament?.name ?? "Турнір не знайдено" };
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 20;
+
+// Порожній список: сторінки турнірів будуються при першому заході та кешуються на revalidate секунд.
+export async function generateStaticParams() {
+  return [];
+}
 
 export default async function TournamentPage({ params }: Props) {
   const { slug } = await params;

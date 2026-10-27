@@ -5,7 +5,7 @@ import { EmptyState, SectionHeading } from "@/components/ui";
 import { coverUrlMap } from "@/lib/photos";
 import { repository } from "@/lib/repository";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 20;
 
 export default async function HomePage() {
   const [tournaments, coverPhotos] = await Promise.all([
