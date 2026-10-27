@@ -8,6 +8,9 @@ let browserClient: SupabaseClient | null = null;
 
 export function getBrowserClient(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
-  browserClient ??= createClient(supabaseUrl as string, supabaseKey as string);
+  browserClient ??= createClient(supabaseUrl as string, supabaseKey as string, {
+    // PKCE: після входу в адресі лише одноразовий код, а не токени доступу.
+    auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
+  });
   return browserClient;
 }

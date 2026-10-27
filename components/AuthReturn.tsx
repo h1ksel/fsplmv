@@ -29,7 +29,7 @@ export default function AuthReturn() {
       const raw = window.localStorage.getItem(RETURN_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as { path?: string; at?: number };
-      if (!saved.path || !saved.path.startsWith("/") || saved.path.startsWith("//")) {
+      if (!saved.path || !/^\/(?![/\\])[^\\\s]*$/.test(saved.path)) {
         window.localStorage.removeItem(RETURN_KEY);
         return;
       }
@@ -43,7 +43,7 @@ export default function AuthReturn() {
     }
 
     const here = `${window.location.pathname}${window.location.search}`;
-    const comingBack = /access_token=|[?&]code=/.test(`${window.location.hash}${window.location.search}`);
+    const comingBack = /access_token=|[?&]code=|error_description=/.test(`${window.location.hash}${window.location.search}`);
     if (!comingBack) return;
 
     const sb = getBrowserClient();
